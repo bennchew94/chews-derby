@@ -2895,8 +2895,9 @@ function drawFieldIcon(cv, h, i){
   var c = cv.getContext("2d");
   c.setTransform(dpr,0,0,dpr,0,0);
   c.clearRect(0,0,box,box);
-  var sc = box/150;
-  drawHorse(c, box*0.62, box*0.78, sc, 1.15, h.coat, SILKS[i], h.num, false, true);
+  // horse sprite spans roughly x:[-70,78] y:[-97,7] around drawHorse's own origin; fit that box with padding
+  var sc = box/160;
+  drawHorse(c, box*0.475, box*0.645, sc, 1.15, h.coat, SILKS[i], h.num, false, true);
 }
 function showBetScreen(keep){
   if(!keep || !S.field) S.field = newField();
