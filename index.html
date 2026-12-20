@@ -40,6 +40,9 @@
   .field-grid{display:grid; grid-template-columns:1fr; gap:10px;}
   @media (min-width:700px){ .field-grid{grid-template-columns:1fr 1fr;} }
   .horse-row{display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; background:rgba(0,0,0,.2); border:2px solid transparent; border-radius:14px; padding:10px 12px; margin-bottom:0; position:relative;}
+  .hicon-box{width:56px; height:56px; border-radius:10px; background:rgba(255,255,255,.08); flex:none; position:relative; overflow:hidden;}
+  .hicon-box canvas{display:block; width:100%; height:100%;}
+  .hicon-box .cloth{position:absolute; left:3px; bottom:3px; width:20px; height:20px; font-size:11px; border-radius:5px; margin:0; box-shadow:0 1px 3px rgba(0,0,0,.4);}
   .cloth{width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:19px; flex:none; box-shadow:inset 0 -3px 0 rgba(0,0,0,.2); margin-top:2px;}
   .hinfo{flex:1; min-width:0;}
   .hname{font-weight:800; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -2874,7 +2877,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&
 function renderField(){
   var f=S.field;
   $("winList").innerHTML = f.map(function(h,i){
-    return '<div class="horse-row">'+clothHTML(h.num)+
+    return '<div class="horse-row"><div class="hicon-box"><canvas id="hicon'+i+'"></canvas>'+clothHTML(h.num)+'</div>'+
       '<div class="hinfo">'+
         '<div class="hname">'+esc(h.name)+' <span class="post-badge">Gate '+h.post+'</span></div>'+
         '<div class="hmeta"><span class="style-tag st-'+h.style+'">'+STYLES[h.style].label+'</span>'+
@@ -2882,6 +2885,18 @@ function renderField(){
         '<div class="hdetails"><b>Last 5 races</b> '+h.recentForm.split("").join("-")+'</div>'+
       '</div></div>';
   }).join("");
+  f.forEach(function(h,i){ drawFieldIcon($("hicon"+i), h, i); });
+}
+function drawFieldIcon(cv, h, i){
+  if(!cv) return;
+  var dpr = Math.min(2, window.devicePixelRatio||1);
+  var box = cv.parentNode.clientWidth || 56;
+  cv.width = Math.round(box*dpr); cv.height = Math.round(box*dpr);
+  var c = cv.getContext("2d");
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,box,box);
+  var sc = box/150;
+  drawHorse(c, box*0.62, box*0.78, sc, 1.15, h.coat, SILKS[i], h.num, false, true);
 }
 function showBetScreen(keep){
   if(!keep || !S.field) S.field = newField();
