@@ -34,7 +34,8 @@ export class Look {
     if (this.started) return;
     const motion = Promise.all([window.DeviceOrientationEvent, window.DeviceMotionEvent].map(e => e?.requestPermission?.().catch(() => 'denied')));
     if (window.claude?.use) {
-      const allow = await window.claude.use('permissions').catch(() => null);
+      // This can take a minute to answer when it is unavailable, so don't wait for it
+      const allow = await Promise.race([window.claude.use('permissions').catch(() => null), new Promise(r => setTimeout(r, 2500))]);
       await allow?.request?.(['camera', 'motion']).catch(() => {});
     }
     await motion;
