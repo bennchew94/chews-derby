@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chew's Zombies</title>
+<meta name="claude:search" content="Chew's Zombies: an augmented reality zombie shooter for phones. The phone camera shows the real room, cartoon zombies climb out of the floor, and players turn around to find them and tap to fire. Two players walk through the house and clear three waves together. Red horror-poster look with 3D zombies.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Bowlby One";src:url(vendor/bowlby-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--red:#d8402a;--deep:#8f2115;--ink:#1f0f0b;--cream:#fff0d4;--goo:#b6e04b;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--red);color:var(--cream);font:16px/1.45 Rubik,system-ui,sans-serif;position:fixed;inset:0;touch-action:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--goo);outline-offset:2px}
+h1,h2,.big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.02;margin:0}
+p{margin:0}
+[hidden]{display:none!important}
+#cam,#view{position:absolute;inset:0;width:100%;height:100%}
+#cam{object-fit:cover;background:var(--ink)}
+#dark{position:absolute;inset:0;background:linear-gradient(#3a1712 0 52%,#5d2a1e 52%)}
+#view{display:block}
+#hurt{position:absolute;inset:0;box-shadow:inset 0 0 90px 40px #e3220f;opacity:0;pointer-events:none}
+#hurt.on{animation:hurt .6s ease-out}
+@keyframes hurt{0%{opacity:1}100%{opacity:0}}
+
+.screen{position:absolute;inset:0;padding:calc(18px + var(--st)) calc(18px + var(--sr)) calc(18px + var(--sb)) calc(18px + var(--sl));display:flex;flex-direction:column;overflow-y:auto;touch-action:pan-y}
+.screen>*{width:100%;max-width:460px;margin-inline:auto}
+.btn{display:block;width:100%;border-radius:14px;padding:15px 18px;font-weight:800;font-size:19px;background:var(--ink);color:var(--cream)}
+.btn.light{background:var(--cream);color:var(--ink)}
+.btn.plain{background:none;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:8px}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.6}
+.stack{display:grid;gap:10px}
+
+#home h1{font-size:clamp(46px,15vw,72px);text-align:center;color:var(--cream)}
+#home .lede{text-align:center;font-weight:600;font-size:17px;margin-top:8px}
+#home .stack{margin-top:auto}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.join input{border:0;border-radius:14px;background:var(--cream);color:var(--ink);padding:12px 16px;font-weight:800;font-size:19px;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+.join input::placeholder{color:#7d584a;text-transform:none;font-weight:600}
+.join .btn{width:auto}
+
+#lobby{background:var(--red);gap:16px;text-align:center;justify-content:safe center}
+#lobby h2{font-size:34px}
+#qr{background:var(--cream);border-radius:20px;padding:16px;max-width:290px;aspect-ratio:1;display:grid;place-items:center;color:var(--ink)}
+#qr svg{width:100%;height:100%;display:block}
+#code{font-size:46px;letter-spacing:.12em}
+.msg{background:var(--ink);border-radius:12px;padding:12px 14px;font-weight:600}
+
+#hud{position:absolute;inset:0;pointer-events:none}
+.top{position:absolute;top:calc(10px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr));display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.chip{background:#1f0f0bd0;border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px}
+#quit{pointer-events:auto}
+#hearts{display:grid;grid-template-columns:repeat(5,14px);gap:4px;padding:11px 12px}
+#hearts i{height:12px;border-radius:3px;background:var(--red)}
+#hearts i.off{background:#fff0d42e}
+#cross{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;fill:none;stroke:var(--cream);stroke-width:4;filter:drop-shadow(0 0 2px #000)}
+#cross.on{stroke:#ff4a2e}
+#cross.hit{animation:hit .16s}
+@keyframes hit{0%{transform:scale(1.5)}100%{transform:none}}
+.edge{position:absolute;top:50%;margin-top:-38px;height:76px;min-width:58px;background:var(--red);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;font-family:"Bowlby One",Impact,sans-serif;font-size:24px}
+#left{left:0;border-radius:0 38px 38px 0}#right{right:0;border-radius:38px 0 0 38px}
+.edge.near{background:var(--cream);color:var(--red)}
+.edge svg{width:18px;height:26px;fill:currentColor}
+.bottom{position:absolute;bottom:calc(14px + var(--sb));left:calc(12px + var(--sl));right:calc(12px + var(--sr));display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#ammo{pointer-events:auto;display:flex;align-items:center;gap:3px;min-height:48px}
+#ammo i{width:6px;height:22px;border-radius:3px 3px 1px 1px;background:var(--cream)}
+#ammo i.off{background:#fff0d42e}
+#shout{position:absolute;left:16px;right:16px;top:24%;text-align:center;font-size:clamp(40px,13vw,76px);text-shadow:0 4px 0 var(--ink)}
+#shout.pop{animation:pop .3s ease-out}
+@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.1)}100%{transform:none}}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--red);border-radius:22px 22px 0 0;padding:20px calc(18px + var(--sr)) calc(18px + var(--sb)) calc(18px + var(--sl));pointer-events:auto}
+.sheet>*{max-width:460px;margin-inline:auto}
+.sheet h2{font-size:28px}
+.sheet p{margin:8px auto 14px}
+
+#end{background:var(--red);justify-content:center;gap:20px;text-align:center}
+#end h2{font-size:clamp(40px,13vw,64px)}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.scores div{background:var(--deep);border-radius:16px;padding:16px 10px;font-weight:600}
+.scores .big{font-size:48px;display:block}
+@media (max-height:480px){#home h1{font-size:40px}#home{gap:8px}}
+@media (prefers-reduced-motion:reduce){#cross.hit,#shout.pop{animation:none}}
+</style>
+</head>
+<body>
+<div id="dark" hidden></div>
+<video id="cam" playsinline muted autoplay hidden></video>
+<canvas id="view"></canvas>
+<div id="hurt"></div>
+
+<section id="home" class="screen">
+  <h1>Chew's Zombies</h1>
+  <p class="lede">They climb out of your floor. Clear 3 waves.</p>
+  <div class="stack">
+    <p id="homeMsg" class="msg" role="status" hidden></p>
+    <button id="host" class="btn">Start a 2-player game</button>
+    <form id="joinForm" class="join">
+      <input id="joinCode" maxlength="4" placeholder="Code from player 1" aria-label="Game code" autocomplete="off" autocapitalize="characters">
+      <button class="btn light">Join</button>
+    </form>
+    <button id="solo" class="btn plain">Play alone</button>
+  </div>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <h2>Player 2, scan this</h2>
+  <div id="qr"></div>
+  <p>or type this code on the same page</p>
+  <div id="code" class="big"></div>
+  <p id="lobbyMsg" class="msg" role="status">Waiting for player 2</p>
+  <button id="lobbyBack" class="btn plain">Back</button>
+</section>
+
+<div id="hud" hidden>
+  <div class="top">
+    <button id="quit" class="chip">Quit</button>
+    <div id="waveChip" class="chip"></div>
+    <div id="hearts" class="chip" role="img"></div>
+  </div>
+  <svg id="cross" viewBox="0 0 56 56"><path d="M28 3v14M28 39v14M3 28h14M39 28h14"/><circle cx="28" cy="28" r="2"/></svg>
+  <div id="left" class="edge" hidden><svg viewBox="0 0 18 26"><path d="M18 0v26L0 13z"/></svg><span></span></div>
+  <div id="right" class="edge" hidden><span></span><svg viewBox="0 0 18 26"><path d="M0 0v26l18-13z"/></svg></div>
+  <div id="shout" class="big" role="status"></div>
+  <div class="bottom">
+    <div id="team" class="chip"></div>
+    <button id="ammo" class="chip" aria-label="Reload"></button>
+  </div>
+  <div id="aim" class="sheet" hidden>
+    <h2 id="aimTitle"></h2>
+    <p id="aimText"></p>
+    <button id="ready" class="btn">Ready</button>
+  </div>
+</div>
+
+<section id="end" class="screen" hidden>
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <div id="scores" class="scores"></div>
+  <div class="stack">
+    <button id="again" class="btn"></button>
+    <button id="endHome" class="btn plain">Back to start</button>
+  </div>
+</section>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
