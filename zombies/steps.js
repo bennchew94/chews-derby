@@ -1,5 +1,5 @@
-// Counts footsteps from the phone's motion sensor. iPhone web pages get no true position tracking,
-// so walking is estimated: each step moves the player a little way in the direction the phone faces.
+// Fallback for phones where camera tracking (track.js) can't run. Counts footsteps from the motion
+// sensor, so walking is estimated: each step moves the player a little way in the direction the phone faces.
 const STEP = .55;            // metres, short indoor steps
 const PEAK = 1.1;            // m/s² above the running average
 const MIN_GAP = 280, MAX_GAP = 1100;   // ms between real footsteps

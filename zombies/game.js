@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.min.js';
 import { Sim, WAVES, TYPES, HEARTS } from './sim.js';
 import { Look } from './look.js';
+import { EYE } from './track.js';
 import { Net } from './net.js';
 import { makeZombie, poseZombie, makeBlaster } from './zombie.js';
 import { sfx, unlock } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const EYE = 1.4;               // metres from the floor to the phone
 const CLIP = 10, RELOAD = 1.1, SHOT_GAP = .16;
 const COLORS = [0xffd34a, 0x5fd6e8];
 const inClaude = !!window.claude?.use;   // Claude's page frame blocks phone-to-phone links
@@ -93,7 +93,7 @@ function trail(player, from, to) {
 }
 
 // ---------- state ----------
-const look = new Look($('cam'));
+const look = new Look($('cam'), $('feed'));
 let sim = null;        // only on player 1's phone
 let net = null;
 let S = null;          // latest snapshot, on both phones
@@ -108,7 +108,8 @@ function show(name) {
   screenName = name;
   for (const id of ['home', 'lobby', 'end']) $(id).hidden = id !== name;
   $('hud').hidden = name !== 'play';
-  $('cam').hidden = name !== 'play' || !look.hasCamera;
+  $('cam').hidden = name !== 'play' || !look.hasCamera || look.tracked;
+  $('feed').style.visibility = name === 'play' && look.tracked ? 'visible' : 'hidden';
   $('dark').hidden = name !== 'play' || look.hasCamera;
   guns.forEach((g, i) => g.visible = name === 'play' && i === me);
 }
@@ -131,9 +132,10 @@ async function begin() {
   net?.close();
   net = null;
   unlock();
-  say('homeMsg', 'Allow the camera and motion when your phone asks.');
+  say('homeMsg', 'Allow the camera and motion when your phone asks. The first start can take a moment.');
   for (const id of ['host', 'solo']) $(id).disabled = true;
   await look.start();
+  look.tracker.onFrame = step;
   for (const id of ['host', 'solo']) $(id).disabled = false;
   say('homeMsg', '');
   navigator.wakeLock?.request('screen').then(w => { wake = w; }, () => {});
@@ -424,10 +426,10 @@ function updateHud() {
   if (needAim || waiting) {
     setText('aimTitle', 'Go to your start spot');
     setText('aimText', (look.hasCamera ? '' : 'The camera is off, so you will see a plain dark room. To see your home, allow the camera for this page and reload. ')
-      + (look.hasSensor ? '' : 'Drag to look around and tap to fire. ')
+      + (look.aims ? '' : 'Drag to look around and tap to fire. ')
       + (two
-      ? 'Use the same spot every game. Stand together and both point the cross at the same thing, such as the front door. Then tap Ready. Stay off the stairs and watch your step.'
-      : 'Use the same spot every game. Point the cross at the same thing each time, such as the front door. Then tap Ready. Stay off the stairs and watch your step.'));
+      ? 'Use the same spot every game. Stand together and both point the cross at the same thing, such as the front door. Hold the phone at chest height and tap Ready. Stay off the stairs and watch your step.'
+      : 'Use the same spot every game. Point the cross at the same thing each time, such as the front door. Hold the phone at chest height and tap Ready. Stay off the stairs and watch your step.'));
     setText('ready', waiting ? 'Waiting for your partner' : 'Ready');
     $('ready').disabled = waiting;
   }
@@ -491,7 +493,11 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - last) / 1000);
+  // While tracking runs, it calls step() itself so our picture matches its camera picture
+  if (!look.tracked || now - last > 300) step(now);
+}
+function step(now) {
+  const dt = Math.min(.1, (now - last) / 1000);
   last = now;
   const w = innerWidth, h = innerHeight;
   camera.aspect = w / h;
@@ -509,7 +515,7 @@ function frame(now) {
   if (screenName === 'play') {
     camera.fov = look.fov(w, h);
     look.apply(camera.quaternion, dt);
-    camera.position.set(look.position.x, EYE, look.position.z);
+    camera.position.copy(look.position);
     camera.updateMatrixWorld();
     updateViews(dt);
     cooldown -= dt;
@@ -530,7 +536,10 @@ function frame(now) {
   camera.updateProjectionMatrix();
   if (screenName === 'home' || screenName === 'play') renderer.render(scene, camera);
 }
-function resize() { renderer.setSize(innerWidth, innerHeight, false); }
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  if (look.tracked) look.tracker.resize();
+}
 addEventListener('resize', resize);
 resize();
 
@@ -555,7 +564,7 @@ addEventListener('pointerdown', e => {
   if (screenName !== 'play' || e.target.closest('button,.sheet')) return;
   unlock();
   look.steps.ignore(performance.now(), 180);
-  if (look.hasSensor) return fire();
+  if (look.aims) return fire();
   drag = { x: e.clientX, y: e.clientY, far: 0 };
 });
 addEventListener('pointermove', e => {
@@ -572,6 +581,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && screenName === 'play') navigator.wakeLock?.request('screen').then(w => { wake = w; }, () => {});
 });
 
+if (!inClaude) look.tracker.load();
 if (inClaude) {
   $('host').hidden = $('joinForm').hidden = true;
   $('solo').className = 'btn';
