@@ -9,7 +9,7 @@ function setup(n, opt){
   assert.equal(R.host(s, {do:"start"}), null);
   return s;
 }
-const deal = (s, hands) => { s.hands = hands; s.left = hands.map(h => h.length); s.total = sum(s.left); };
+const deal = (s, hands) => { s.hands = hands; s.total = sum(hands.map(h => h.length)); };
 
 // Raising: more dice of any face, or the same number of a higher face.
 {
@@ -22,18 +22,18 @@ const deal = (s, hands) => { s.hands = hands; s.left = hands.map(h => h.length);
 assert.equal(R.count([1, 1, 4, 5], 4, true), 3); assert.equal(R.count([1, 1, 4, 5], 4, false), 1); assert.equal(R.count([1, 1, 4, 5], 1, true), 2);
 assert(Math.abs(R.chance(1, 2, 1/6) - 11/36) < 1e-9); assert.equal(R.chance(0, 0, 1/3), 1); assert.equal(R.chance(3, 2, 1/3) < 1e-9, true);
 
-// Calling: a true bid costs the caller a die, a false one costs the bidder. The loser starts the next round.
+// Calling: a true bid costs the caller a life, a false one costs the bidder. The loser starts the next round.
 for(const [n, loser] of [[3, 1], [2, 1], [4, 0]]){
   const s = setup(3); deal(s, [[4, 4], [2, 3], [1, 6]]);
   assert(act(s, 0, {do:"liar"}), "nothing to call yet"); assert(act(s, 1, {do:"bid", n:1, f:2}), "not your turn");
   assert.equal(act(s, 0, {do:"bid", n, f:4}), null); assert(act(s, 1, {do:"bid", n, f:4}), "must go higher"); assert(act(s, 1, {do:"bid", n:7, f:2}), "more than all the dice");
   assert.equal(act(s, 1, {do:"liar"}), null);
-  assert.deepEqual([s.phase, s.report], ["reveal", {by:1, count:3, loser}]); assert.equal(s.left[loser], 1);
-  assert.equal(act(s, 2, {do:"next"}), null); assert.equal(s.turn, loser); assert.equal(s.hands[loser].length, 1);
+  assert.deepEqual([s.phase, s.report], ["reveal", {by:1, count:3, loser}]); assert.equal(s.left[loser], 4);
+  assert.equal(act(s, 2, {do:"next"}), null); assert.equal(s.turn, loser); assert(s.hands.every(h => h.length === 5), "everyone rolls 5 again");
 }
-// Someone who loses their last die is out, is skipped, and the player after them starts.
+// Someone who loses their last life is out, is skipped, and the player after them starts.
 {
-  const s = setup(3); deal(s, [[2], [3, 3], [5, 5]]);
+  const s = setup(3); deal(s, [[2], [3, 3], [5, 5]]); s.left[0] = 1;
   act(s, 0, {do:"bid", n:4, f:6}); act(s, 1, {do:"liar"}); assert.deepEqual(s.out, [0]);
   act(s, 1, {do:"next"}); assert.equal(s.turn, 1); act(s, 1, {do:"bid", n:1, f:3}); assert.equal(s.turn, 2);
   act(s, 2, {do:"bid", n:1, f:4}); assert.equal(s.turn, 1, "the player who is out is skipped");
@@ -53,7 +53,7 @@ for(let g = 0; g < 3000; g++){
   while(s.phase !== "over"){
     assert(guard++ < 9000); assert(s.left.every(x => x >= 0));
     if(s.phase === "bid"){
-      assert(s.left[s.turn] > 0); assert.equal(sum(s.hands.map(h => h.length)), s.total); assert(s.hands.every(h => h.every(d => d >= 1 && d <= 6)));
+      assert(s.left[s.turn] > 0); assert(s.hands.every((h, i) => h.length === (s.left[i] ? 5 : 0))); assert.equal(sum(s.hands.map(h => h.length)), s.total); assert(s.hands.every(h => h.every(d => d >= 1 && d <= 6)));
       if(guard % 7 === 0) for(let i = 0; i < n; i++){
         const v = R.view(s, "p" + i), at = s.players.findIndex(p => p.uid === "p" + i);
         assert.deepEqual(v.me.dice, s.hands[at]); assert(!("hands" in v)); assert(!/"uid"|hands/.test(JSON.stringify(v)));

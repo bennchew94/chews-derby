@@ -3,7 +3,7 @@
    view(s, uid), which holds that player's own dice and nobody else's until a bid is called. */
 var Rules = (function(){
   "use strict";
-  var MIN = 2, MAX = 10, FULL = 5, QUICK = 3;
+  var MIN = 2, MAX = 10, DICE = 5, LIVES = 5, QUICK = 3;
   var ONE = ["", "one", "two", "three", "four", "five", "six"], MANY = ["", "ones", "twos", "threes", "fours", "fives", "sixes"];
 
   function rnd(n){                                     // every number equally likely
@@ -29,15 +29,15 @@ var Rules = (function(){
     fill(s);
     if(s.players.length < MIN) return "You need at least " + MIN + " players.";
     s.players = shuffle(s.players);
-    s.left = s.players.map(function(){ return s.quick ? QUICK : FULL; });   // dice each player still has
+    s.left = s.players.map(function(){ return s.quick ? QUICK : LIVES; });  // lives each player still has
     s.out = [];                                        // who is out, first out first
     s.round = 0; s.turn = 0; s.winner = null; s.claims = [];
     roll(s);
     return null;
   }
   function roll(s){
-    s.hands = s.left.map(function(n){ var h = []; for(var i=0;i<n;i++) h.push(1 + rnd(6)); return h.sort(); });
-    s.total = sum(s.left); s.bid = null; s.log = []; s.report = null; s.round++;
+    s.hands = s.left.map(function(n){ var h = []; if(n) for(var i=0;i<DICE;i++) h.push(1 + rnd(6)); return h.sort(); });
+    s.total = sum(s.hands.map(function(h){ return h.length; })); s.bid = null; s.log = []; s.report = null; s.round++;
     go(s, "bid");
   }
   function after(s, i){ do i = (i + 1) % s.players.length; while(!s.left[i]); return i; }
@@ -70,7 +70,7 @@ var Rules = (function(){
     if(s.phase !== "reveal") return "Nothing to continue.";
     var l = s.report.loser, alive = s.left.filter(Boolean).length;
     if(alive === 1){ s.winner = s.left.findIndex(Boolean); go(s, "over"); return null; }
-    s.turn = s.left[l] ? l : after(s, l);              // whoever lost the die bids first
+    s.turn = s.left[l] ? l : after(s, l);              // whoever lost the life bids first
     roll(s);
     return null;
   }
@@ -180,6 +180,6 @@ var Rules = (function(){
   }
 
   return { create:create, act:act, host:host, view:view, bot:bot, advise:advise, chance:chance, beats:beats, least:least, count:count, hit:hit, say:say,
-    ONE:ONE, MANY:MANY, MIN:MIN, MAX:MAX, FULL:FULL, QUICK:QUICK };
+    ONE:ONE, MANY:MANY, MIN:MIN, MAX:MAX, DICE:DICE, LIVES:LIVES, QUICK:QUICK };
 })();
 if(typeof module !== "undefined") module.exports = Rules;

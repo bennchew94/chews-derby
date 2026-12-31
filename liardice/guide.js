@@ -12,12 +12,12 @@ var Tips = (function(){
       return n ? T("Start when everyone is in", "Players can still scan the code. With fewer than 3 people, computer players join in. Press <b>Start</b> when you're ready.", "[data-act=start]")
         : T("Get the players in", "Each player scans the code with their phone camera and types their name. Playing on this device too? Type your name below and press <b>Join</b>.", ".qr,.host-play input");
     }
-    if(v.phase === "over") return T("That's the game", "Only one player still has dice, so they win." + (x.host ? " Press <b>Play again</b> for another." : ""), "[data-act=lobby]");
+    if(v.phase === "over") return T("That's the game", "Only one player still has lives, so they win." + (x.host ? " Press <b>Play again</b> for another." : ""), "[data-act=lobby]");
     var b = v.bid;
     // Says how to count, and leaves the result for the screen to reveal.
-    if(v.phase === "reveal") return T("Count the glowing dice", "The bid was " + say(b) + ". " + (v.wild && b.f !== 1 ? "Ones are wild, so they count too. " : "") + "If there are at least " + b.n + ", the bid was true and " + nm(v.report.by) + " loses a die. If not, " + nm(b.p) + " does. Then press <b>Next round</b>.", "[data-act=next]");
+    if(v.phase === "reveal") return T("Count the glowing dice", "The bid was " + say(b) + ". " + (v.wild && b.f !== 1 ? "Ones are wild, so they count too. " : "") + "If there are at least " + b.n + ", the bid was true and " + nm(v.report.by) + " loses a life. If not, " + nm(b.p) + " does. Then press <b>Next round</b>.", "[data-act=next]");
     if(me == null) return T(nm(v.turn) + "'s move", b ? "They must bid higher than " + say(b) + ", or call " + nm(b.p) + " a liar." : "They start by bidding how many dice of one number are under all the cups together.");
-    if(!v.players[me].left) return T("You're out, but keep watching", "You have no dice left. Watch who is bluffing. The last player with dice wins.");
+    if(!v.players[me].left) return T("You're out, but keep watching", "You have no lives left. Watch who is bluffing. The last player with lives wins.");
     if(!x.up && !x.seen) return T("Look at your dice", "Tap the cup to lift it. Only you should see them, so keep your screen to yourself.", "[data-act=peek]");
     if(!x.mine) return T(nm(v.turn) + "'s move", b && b.p === me ? "Your bid is " + say(b) + ". " + nm(v.turn) + " must now bid higher or call you a liar." : b ? "The bid is " + say(b) + " under all " + v.total + " dice. Do you believe it? You may have to answer it soon." : "They bid first. Listen for a number that matches your own dice.");
     // On the host screen everyone can read the tip, so it must not talk about this player's dice.

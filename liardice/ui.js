@@ -76,7 +76,7 @@
       put("top", '<div class="card lobby"><div class="qr">' + qr + '</div><div class="side"><h3>Scan to join</h3>' +
         '<p class="hint" style="margin:0">' + v.min + ' to ' + v.max + ' players, one phone each. Bluff about the dice under your cup, and catch the others lying. Keep this screen open during the game.</p>' +
         '<div class="btns">' + btn("share", "Share link", "small-btn") + '<button class="small-btn quiet" data-help>How to play</button></div></div></div>');
-      put("action", startBtn(v) + '<div class="toggles">' + tog("wild", "Wild ones", v.wild) + tog("quick", "Quick game: 3 dice each", v.quick) + '</div>' + Guide.toggle(v.guide, "Computer players fill the empty seats."));
+      put("action", startBtn(v) + '<div class="toggles">' + tog("wild", "Wild ones", v.wild) + tog("quick", "Quick game: 3 lives each", v.quick) + '</div>' + Guide.toggle(v.guide, "Computer players fill the empty seats."));
     } else {
       put("top", "");
       put("action", me ? '<div class="card"><p class="ask" style="margin:0">You\'re in, ' + name(me.i) + '</p><p class="as">' + btn("rename", "Change name", "link-btn") + '</p><p class="hint" style="text-align:center">' + (need > 0 ? "Waiting for " + plural(need, "more player") + "." : "Waiting for the host to start.") + ' First time? Read <b>How to play</b> above.</p></div>'
@@ -99,11 +99,11 @@
   function bidArt(b){ return '<div class="bidnow" role="img" aria-label="' + Rules.say(b.n, b.f) + '"><span>' + b.n + '</span><i>×</i>' + die(b.f) + '</div>'; }
   function status(v, mine){
     var b = v.bid, r = v.report;
-    if(v.phase === "over") return '<div class="status">🎉 ' + name(v.winner) + ' wins</div><p class="hint">The last player with dice.</p>';
+    if(v.phase === "over") return '<div class="status">🎉 ' + name(v.winner) + ' wins</div><p class="hint">The last player with lives.</p>';
     if(v.phase === "reveal"){
       var truth = r.loser === r.by;
       return '<div class="status">' + name(r.by) + ' called ' + name(b.p) + ' a liar</div>' + bidArt(b) +
-        '<div class="verdict late"><b>' + (r.count === 1 ? "There was 1" : "There were " + r.count) + '. ' + (truth ? "The bid was true!" : "It was a lie!") + '</b><br>' + name(r.loser) + (v.players[r.loser].left ? ' loses a die.' : ' loses the last die and is out.') + '</div>';
+        '<div class="verdict late"><b>' + (r.count === 1 ? "There was 1" : "There were " + r.count) + '. ' + (truth ? "The bid was true!" : "It was a lie!") + '</b><br>' + name(r.loser) + (v.players[r.loser].left ? ' loses a life. ' + plural(v.players[r.loser].left, "life").replace("lifes", "lives") + ' left.' : ' loses the last life and is out.') + '</div>';
     }
     return '<div class="status">' + (mine ? "Your turn" : name(v.turn) + "'s turn") + '</div>' +
       (b ? bidArt(b) + '<p class="hint">' + (v.me && b.p === v.me.i ? "Your bid" : name(b.p) + "'s bid") + '. ' : '<p class="hint">Make the first bid of round ' + v.round + '. ') + plural(v.total, "die").replace("dies", "dice") + ' in play' + (v.wild ? ", ones are wild" : "") + '.</p>';
@@ -113,6 +113,10 @@
       '<svg class="shell" viewBox="0 0 340 120" preserveAspectRatio="none" aria-hidden="true"><path d="M44 8Q46 0 58 0H282Q294 0 296 8L322 100H18Z" fill="#c81d32"/><path d="M58 0H110L92 100H18L44 8Q46 0 58 0Z" fill="#e2394c"/><path d="M40 24H300L304 38H36Z" fill="#ffc233"/><rect x="6" y="98" width="328" height="20" rx="10" fill="#9c1226"/></svg>' +
       '<span class="lbl down">Tap to lift your cup</span></button><p class="cuphint">' + (isHost ? "Everyone can see this screen, so the cup covers itself again." : "Tap the cup to cover or lift it.") + '</p>';
   }
+  function lives(v, n){
+    var all = v.quick ? Rules.QUICK : Rules.LIVES;
+    return '<div class="lives" role="img" aria-label="Lives left: ' + n + '">' + new Array(n + 1).join("<span>♥\uFE0E</span>") + new Array(all - n + 1).join('<span class="spent">♥\uFE0E</span>') + '</div>';
+  }
   function table(v, me){
     var show = v.phase === "reveal", b = v.bid, last = {};
     v.log.forEach(function(x){ last[x.p] = x; });
@@ -121,7 +125,7 @@
       return '<div class="seat' + (gone ? " gone" : "") + (!show && i === v.turn ? " now" : "") + (show && v.report.loser === i ? " lost" : "") + '"><div class="who"><b>' + name(i) + (me && me.i === i ? " (you)" : "") + '</b>' +
         (gone ? "<small>Out</small>" : !show && !p.online ? "<small>offline</small>" : "") +
         (l && !gone ? '<span class="said' + (l === v.log[v.log.length - 1] ? " top" : "") + '">' + l.n + ' × ' + die(l.f) + '</span>' : "") + '</div>' +
-        (gone ? "" : '<div class="dice">' + (show ? hand.map(function(f, k){ return die(f, Rules.hit(f, b.f, v.wild) ? "hit" : "miss"); }).join("") : new Array(p.left + 1).join('<span class="hid"></span>')) + '</div>') + '</div>';
+        (gone ? "" : (show ? '<div class="dice">' + hand.map(function(f){ return die(f, Rules.hit(f, b.f, v.wild) ? "hit" : "miss"); }).join("") + '</div>' : lives(v, p.left))) + '</div>';
     }).join("") + '</div>';
   }
   function places(v){
