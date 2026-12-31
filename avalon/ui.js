@@ -64,7 +64,8 @@
       put("top", '<div class="card lobby"><div class="qr">' + sheet + '</div><div class="side"><h3>Scan to join</h3>' +
         '<p class="hint" style="margin:0">' + v.min + ' to ' + v.max + ' players, one phone each. Your role stays secret on your phone. Keep this screen open during the game.</p>' +
         '<div class="btns">' + btn("share", "Share link", "small-btn") + '</div></div></div>');
-      put("action", btn("start", need > 0 ? "Need " + need + " more player" + (need > 1 ? "s" : "") : "Start game", "big-btn", need > 0 ? "disabled" : ""));
+      put("action", btn("start", need > 0 ? "Need " + need + " more player" + (need > 1 ? "s" : "") : "Start game", "big-btn", need > 0 ? "disabled" : "") +
+        (need > 0 && n >= v.testMin ? '<p style="text-align:center; margin:0 0 6px">' + btn("test", "Start a test game with " + n + " players", "link-btn") + '</p>' : ""));
       put("role", "");
       var room = Rules.EVIL[Math.max(v.min, n)];
       put("more", '<div class="card"><h2>Roles <span class="sub">' + (Math.max(v.min, n) - room) + ' good, ' + room + ' evil</span></h2><div class="toggles">' +
@@ -196,6 +197,7 @@
     switch(b.dataset.act){
       case "share": share(); break;
       case "start": control({ do:"start" }); break;
+      case "test": control({ do:"start", test:true }); break;
       case "role": control({ do:"role", role:b.dataset.role }); break;
       case "remove": control({ do:"remove", i:i }); break;
       case "lobby": control({ do:"lobby" }); break;

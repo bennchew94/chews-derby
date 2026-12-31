@@ -3,9 +3,9 @@
    which leaves out anything that player should not know. */
 var Rules = (function(){
   "use strict";
-  var MIN = 5, MAX = 10;
-  var EVIL = {5:2, 6:2, 7:3, 8:3, 9:3, 10:4};
-  var TEAM = {5:[2,3,2,3,3], 6:[2,3,4,3,4], 7:[2,3,3,4,4], 8:[3,4,4,5,5], 9:[3,4,4,5,5], 10:[3,4,4,5,5]};
+  var MIN = 5, MAX = 10, TEST_MIN = 2;   // 2 to 4 players can only start a test game
+  var EVIL = {2:1, 3:1, 4:1, 5:2, 6:2, 7:3, 8:3, 9:3, 10:4};
+  var TEAM = {2:[1,2,1,2,2], 3:[1,2,2,2,2], 4:[2,2,2,3,3], 5:[2,3,2,3,3], 6:[2,3,4,3,4], 7:[2,3,3,4,4], 8:[3,4,4,5,5], 9:[3,4,4,5,5], 10:[3,4,4,5,5]};
   var MAX_REJECTS = 5;
   var ROLES = {
     merlin:  {name:"Merlin", icon:"🧙", good:true, text:"You know who is evil. Guide the good side, but if the Assassin works out who you are, evil wins."},
@@ -30,11 +30,11 @@ var Rules = (function(){
     return role === "mordred" ? n >= 7 : role === "oberon" ? n >= 10 : true;
   }
   function roleList(n, opts){
-    n = Math.max(MIN, Math.min(MAX, n));
+    n = Math.max(TEST_MIN, Math.min(MAX, n));
     var evil = ["assassin"], good = ["merlin"];
     ["morgana","mordred","oberon"].forEach(function(r){ if(isOn(opts, r, n) && evil.length < EVIL[n]) evil.push(r); });
     while(evil.length < EVIL[n]) evil.push("minion");
-    if(isOn(opts, "percival", n)) good.push("percival");
+    if(isOn(opts, "percival", n) && good.length < n - EVIL[n]) good.push("percival");
     while(good.length < n - EVIL[n]) good.push("servant");
     return good.concat(evil);
   }
@@ -49,9 +49,9 @@ var Rules = (function(){
   function seatOf(s, uid){ for(var i=0;i<s.players.length;i++) if(s.players[i].uid === uid) return i; return -1; }
   function count(o){ return Object.keys(o).length; }
 
-  function start(s){
+  function start(s, test){
     var n = s.players.length;
-    if(n < MIN) return "You need at least " + MIN + " players.";
+    if(n < (test ? TEST_MIN : MIN)) return "You need at least " + (test ? TEST_MIN : MIN) + " players.";
     s.deck = roleList(n, s.opts);
     s.roles = shuffle(s.deck);
     s.leader = rnd(n); s.quest = 0; s.rejects = 0; s.results = [];
@@ -165,7 +165,7 @@ var Rules = (function(){
   function host(s, a){
     if(a.do === "remove"){ if(s.phase === "lobby") s.players.splice(a.i, 1); return null; }
     if(a.do === "role"){ if(s.phase === "lobby") s.opts[a.role] = !isOn(s.opts, a.role, Math.max(MIN, s.players.length)); return null; }
-    if(a.do === "start") return s.phase === "lobby" ? start(s) : null;
+    if(a.do === "start") return s.phase === "lobby" ? start(s, a.test === true) : null;
     if(a.do === "next") return a.step === s.step ? advance(s) : null;
     if(a.do === "claim"){
       var c = s.claims.filter(function(c){ return c.uid === a.uid; })[0];
@@ -208,12 +208,12 @@ var Rules = (function(){
     var n = s.players.length, me = uid == null ? -1 : seatOf(s, uid);
     var done = s.phase === "night" ? s.seen : s.phase === "vote" ? s.votes : s.phase === "quest" ? s.cards : {};
     var v = {
-      phase:s.phase, step:s.step, min:MIN, max:MAX,
+      phase:s.phase, step:s.step, min:MIN, testMin:TEST_MIN, max:MAX,
       players:s.players.map(function(p, i){ return { name:p.name, online:online ? !!online(p.uid) : true, done:i in done }; }),
       me:null
     };
     if(s.phase === "lobby"){
-      v.deck = roleList(n, s.opts);
+      v.deck = roleList(Math.max(MIN, n), s.opts);
       if(me >= 0) v.me = { i:me };
       return v;
     }
