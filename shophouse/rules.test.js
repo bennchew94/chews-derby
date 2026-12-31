@@ -70,3 +70,13 @@ for(let g = 0; g < 200; g++){
   R.host(s, {do:"lobby"}); assert.deepEqual(s.players.map(p => p.uid), ["p0"]);
 }
 console.log("All rules hold. Average rounds:", avg(rounds), "average winning score:", avg(scores));
+
+// A player may change their name at any time, but not to someone else's, and nobody new gets in that way.
+{
+  const s = R.create(); for(let i = 0; i < 5; i++) R.act(s, "p" + i, {do:"join", name:"P" + i});
+  assert.equal(R.act(s, "p1", {do:"join", name:"Mei"}), null); assert.equal(R.host(s, {do:"start"}), null);
+  const at = s.players.findIndex(p => p.uid === "p1"), before = s.players.length;
+  assert.equal(R.act(s, "p1", {do:"join", name:"Mei Ling"}), null); assert.equal(s.players[at].name, "Mei Ling");
+  assert(R.act(s, "p1", {do:"join", name:"p2"})); assert(R.act(s, "p1", {do:"join", name:"  "})); assert(R.act(s, "px", {do:"join", name:"New"}));
+  assert.equal(s.players[at].name, "Mei Ling"); assert.equal(s.players.length, before);
+}

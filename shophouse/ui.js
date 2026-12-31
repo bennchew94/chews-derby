@@ -45,7 +45,7 @@
     put("mine", me ? '<div class="card">' + board(v, me.i, mine) + '</div>' : "");
     put("action", action(v, me, mine));
     put("table", others(v, me));
-    put("more", (isHost && v.phase === "take" ? '<p style="text-align:center; margin:0">' + btn("skip", name(v.turn) + " away? Play this turn for them", "link-btn") + '</p>' : "") + guideLink(v));
+    put("more", (isHost && v.phase === "take" ? '<p style="text-align:center; margin:0">' + btn("skip", name(v.turn) + " away? Play this turn for them", "link-btn") + '</p>' : "") + nameLink(v) + guideLink(v));
     tip({ host:isHost, mine:mine, sel:sel, row:row });
   }
 
@@ -68,13 +68,13 @@
       put("action", startBtn(v) + Guide.toggle(v.guide, "Computer players fill the empty seats."));
     } else {
       put("top", "");
-      put("action", me ? '<div class="card"><p class="ask" style="margin:0">You\'re in, ' + name(me.i) + '</p><p class="hint" style="text-align:center">' + (need > 0 ? "Waiting for " + plural(need, "more player") + "." : "Waiting for the host to start.") + ' First time? Read <b>How to play</b> above.</p></div>'
+      put("action", me ? '<div class="card"><p class="ask" style="margin:0">You\'re in, ' + name(me.i) + '</p><p class="as">' + btn("rename", "Change name", "link-btn") + '</p><p class="hint" style="text-align:center">' + (need > 0 ? "Waiting for " + plural(need, "more player") + "." : "Waiting for the host to start.") + ' First time? Read <b>How to play</b> above.</p></div>'
         : n >= v.max ? '<div class="card"><p class="ask" style="margin:0">The table is full</p></div>' : '<div class="card">' + nameForm("Join game", "big-btn") + '</div>');
     }
     put("table", '<div class="card"><h2>Players <span class="sub">' + n + '/' + v.max + '</span></h2>' +
       (n ? '<div class="people">' + v.players.map(function(p, i){
         return '<div class="p' + (p.online ? "" : " off") + (me && me.i === i ? " on" : "") + '"><span class="nm">' + esc(p.name) + '</span>' +
-          (isHost ? btn("remove", "✕", "x", 'data-i="' + i + '" aria-label="Remove ' + esc(p.name) + '"') : "") + '</div>';
+          (isHost && me && me.i === i ? btn("rename", "Edit", "link-btn", 'aria-label="Change your name" style="padding:4px 8px"') : "") + (isHost ? btn("remove", "✕", "x", 'data-i="' + i + '" aria-label="Remove ' + esc(p.name) + '"') : "") + '</div>';
       }).join("") + '</div>' : '<p class="hint" style="margin:0">Nobody has joined yet.</p>') +
       (isHost && !me && n < v.max ? '<p class="hint" style="margin-bottom:8px">Hosting on your own phone? Play from here too.</p>' + nameForm("Join", "small-btn", "host-play") : "") + '</div>');
     put("more", "");
@@ -166,6 +166,11 @@
     var n = v.players.length, need = v.min - n, add = v.guide && n ? Math.max(0, 3 - n) : 0;
     return btn("start", add ? "Start with " + add + " computer player" + (add > 1 ? "s" : "") : need > 0 ? "Need " + (v.guide ? 1 : need) + " more player" + (need > 1 && !v.guide ? "s" : "") : "Start game", "big-btn", need > 0 && !add ? "disabled" : "");
   }
+  function nameLink(v){ return v.me ? '<p class="as">You are ' + name(v.me.i) + '.' + btn("rename", "Change name", "link-btn") + '</p>' : ""; }
+  function rename(){
+    var i = view.me.i;
+    Rename.open({ name:view.players[i].name, max:14, taken:view.players.filter(function(p, k){ return k !== i; }).map(function(p){ return p.name; }), save:function(n){ act({ do:"join", name:n }); } });
+  }
   function guideLink(v){ return isHost && !v.guide && v.phase !== "over" ? '<p style="text-align:center; margin:0">' + btn("guide", "🎓 Turn on tutorial tips", "link-btn") + '</p>' : ""; }
 
   // ---------- input ----------
@@ -179,6 +184,7 @@
     var i = +b.dataset.i, d = b.dataset;
     switch(d.act){
       case "share": share(); break;
+      case "rename": rename(); break;
       case "guide": control({ do:"guide" }); break;
       case "start": case "lobby": control({ do:d.act }); break;
       case "remove": control({ do:"remove", i:i }); break;
