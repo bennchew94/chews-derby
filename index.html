@@ -31,6 +31,8 @@
   .hidden{display:none !important;}
 
   /* Pre-race screen */
+  .game-switch{display:flex; align-items:center; gap:8px; margin-bottom:10px; padding:10px 14px; border-radius:14px; background:linear-gradient(135deg,#1b2f5c,#2c4a8a); color:#fff; text-decoration:none; font-size:16px;}
+  .game-switch span{margin-left:auto; color:var(--accent); font-weight:800; font-size:14px;}
   .parade{position:relative; border-radius:16px; overflow:hidden; margin-bottom:10px; box-shadow:0 8px 24px rgba(0,0,0,.35); background:#8fd3ff;}
   .parade canvas{display:block; width:100%;}
   .start-row{display:flex; flex-direction:column; gap:10px;}
@@ -151,6 +153,7 @@
 
   <!-- PRE-RACE SCREEN -->
   <div id="betScreen">
+    <a class="game-switch" href="avalon/">🛡️ <b>Chew's Avalon</b><span>Switch game</span></a>
     <div class="parade" id="parade"><canvas id="pv" aria-label="The six horses galloping"></canvas></div>
     <div class="start-row">
       <button class="big-btn" id="startBtn">🏁 START RACE</button>
