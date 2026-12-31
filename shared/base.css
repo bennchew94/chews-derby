@@ -1,4 +1,5 @@
 @import "guide.css";
+@import "rename.css";
 /* Layout shared by the phone-join board games. The look comes from each game's own style.css,
    which sets these colours: text sits on cards, on-bg sits straight on the page background. */
 :root{ --text:#fff; --on-bg:#fff; --head:var(--accent); --panel:rgba(255,255,255,.07); --line:rgba(255,255,255,.18); --well:rgba(0,0,0,.24); --soft:rgba(255,255,255,.14); --chip:rgba(255,255,255,.12); --sel:rgba(255,209,102,.18);

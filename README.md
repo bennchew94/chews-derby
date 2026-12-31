@@ -17,6 +17,8 @@ Open a game on the big screen, then everyone scans the QR code or opens the shar
 
 Every game has a Tutorial mode switch on the big screen. While it is on, each screen shows what is happening, what to press and why, and computer players ("Robo Ali" and friends) fill the empty seats. A phone can hide its own tips at any time, and the big screen can end the tutorial for everyone without stopping the game. `shared/guide.js` draws the tips; each board game's `guide.js` picks the right one (the Derby's are in its `index.html`).
 
+Players can change their name at any time, before or during a game (`shared/rename.js`).
+
 ## Chew's Derby
 
 A 6-horse race. Guests type their name and pick a horse on their phones. When the race ends, the screen shows who picked the winner. No phone? Add the player on the big screen. Everything lives in `derby/index.html`. Join links from when the Derby was the front page still work.

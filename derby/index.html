@@ -6,6 +6,7 @@
 <title>Chew's Derby</title>
 <meta name="claude:search" content="Chew's Derby: a 6-horse racing showcase for family gatherings. Browse each horse's profile card (running style and a Form star rating based on recent results), then watch a dramatic side-scrolling race with random late comebacks, surges, fades and photo finishes. Players scan a QR code to enter their name and pick a winner on their own phone, and the results show who picked right.">
 <link rel="stylesheet" href="../shared/guide.css">
+<link rel="stylesheet" href="../shared/rename.css">
 <style>
   @font-face{ font-family:"Alfa Slab One"; src:url(../shared/fonts/alfa-slab-one.woff2) format("woff2"); font-display:swap; }
   :root{
@@ -326,7 +327,11 @@ var Net = (function(){
           if(ok && m.op === "set"){
             var d = m.data || {};
             var cur = state["race/current"];
-            ok = cur && cur.status === "open" && d.raceId === cur.raceId;
+            var own = state[m.path];
+            // once the race is running a player may still fix their name, but not their horse
+            var nameOnly = cur && cur.status === "closed" && own && own.raceId === cur.raceId;
+            ok = cur && (cur.status === "open" || nameOnly) && d.raceId === cur.raceId;
+            if(nameOnly){ d.num = own.num; d.at = own.at; }
             var count = Object.keys(state).filter(function(k){ return k.indexOf("bets/")===0 && k !== m.path && state[k].raceId === (cur&&cur.raceId); }).length;
             if(ok && count >= 20) ok = false;
             if(ok) m.data = { raceId:String(d.raceId), name:String(d.name||"").slice(0,20), num:Math.max(1, Math.min(6, +d.num|0)), at:+d.at||Date.now() };
@@ -2726,6 +2731,7 @@ var qrcode = function() {
 
 </script>
 <script src="../shared/guide.js"></script>
+<script src="../shared/rename.js"></script>
 <script>
 (function(){
 "use strict";
@@ -3597,6 +3603,17 @@ var Bets = (function(){
 var Join = (function(){
   var J = { db:null, uid:null, race:null, bets:[], pick:0, editing:false, sending:false, timer:0 };
   var NAME_KEY = "chewsDerby.name";
+  var RENAME = '<p class="as"><button class="link-btn" id="jRename" type="button">Change name</button></p>';
+  function rename(){
+    var m = mine(); if(!m) return;
+    Rename.open({ name:m.name, max:20, taken:[], save:function(n){
+      var name = cleanName(n), now = mine(), r = J.race;
+      if(!now || r.status === "done"){ keepName(name); return; }        // the race just ended: use it from the next one
+      J.db.doc("bets/"+J.uid).set({ raceId:r.raceId, name:name, num:now.num, at:now.at||Date.now() }).then(function(){ keepName(name); }, function(){ alertLine("Couldn't change your name. Try again in a moment."); });
+    } });
+  }
+  function keepName(name){ $("jName").value = name; try{ localStorage.setItem(NAME_KEY, name); }catch(e){} }
+  function alertLine(t){ var b = $("jRename"); if(b) b.textContent = t; }
 
   function mine(){ var r=J.race; if(!r) return null; return J.bets.filter(function(b){ return b.id===J.uid && b.raceId===r.raceId; })[0] || null; }
   function wait(html){ $("jWait").innerHTML = html; $("jWait").classList.remove("hidden"); $("jForm").classList.add("hidden"); $("jMine").classList.add("hidden"); }
@@ -3619,7 +3636,7 @@ var Join = (function(){
       if(m && !J.editing){
         $("jWait").classList.add("hidden"); $("jForm").classList.add("hidden");
         $("jMine").innerHTML = '<div class="jmsg">You\'re in, '+esc(m.name)+'!</div><div class="mybet">'+clothHTML(m.num)+esc(horseName(m.num))+'</div>'+
-          '<p class="hint">Watch the big screen. Betting closes when the race starts.</p><button class="big-btn" id="jChange" type="button" style="margin-top:12px">Change my bet</button>';
+          '<p class="hint">Watch the big screen. Betting closes when the race starts.</p><button class="big-btn" id="jChange" type="button" style="margin-top:12px">Change my bet</button>' + RENAME;
         $("jMine").classList.remove("hidden");
         $("jChange").onclick = function(){ J.editing = true; J.pick = m.num; render(); };
         return;
@@ -3633,7 +3650,7 @@ var Join = (function(){
       return;
     }
     if(r.status === "closed"){
-      wait('<span class="big">🏇</span>They\'re off! Bets are closed.' + (m ? '<div class="mybet">'+clothHTML(m.num)+esc(horseName(m.num))+'</div>Go, go, go!' : '<br>Watch the big screen.'));
+      wait('<span class="big">🏇</span>They\'re off! Bets are closed.' + (m ? '<div class="mybet">'+clothHTML(m.num)+esc(horseName(m.num))+'</div>Go, go, go!' + RENAME : '<br>Watch the big screen.'));
       return;
     }
     if(r.status === "done"){
@@ -3678,6 +3695,7 @@ var Join = (function(){
       $("jPicks").querySelectorAll(".pick").forEach(function(x){ x.classList.toggle("on", x===b); });
     });
     $("jForm").addEventListener("submit", submit);
+    $("joinScreen").addEventListener("click", function(e){ if(e.target.closest("#jRename")) rename(); });
     J.timer = setTimeout(function(){ if(!J.race) wait('<span class="big">📡</span>Still connecting to the big screen… Make sure the big screen is open and you have internet. You can also ask the host to add your name.'); }, 10000);
     Promise.all([capUse("db"), capUse("user")]).then(function(r){
       var db = r[0], user = r[1];
@@ -3692,7 +3710,7 @@ var Join = (function(){
           if(!s.metadata.fromCache || J.race) render();
         }, function(){ clearTimeout(J.timer); wait('<span class="big">📡</span>Lost connection. Reopen the link to try again.'); });
         db.collection("bets").onSnapshot(function(s){
-          J.bets = s.docs.map(function(d){ var x=d.data(); return { id:d.id, raceId:x.raceId, name:cleanName(x.name), num:+x.num }; });
+          J.bets = s.docs.map(function(d){ var x=d.data(); return { id:d.id, raceId:x.raceId, name:cleanName(x.name), num:+x.num, at:+x.at||0 }; });
           if(J.race) render();
         }, function(){});
       });

@@ -1,0 +1,9 @@
+/* "Change name" box. Needs --text --panel --line. */
+#rename{width:min(400px, calc(100vw - 28px)); padding:20px; border:3px solid var(--line); border-radius:20px; background:var(--sheet,var(--panel)); color:var(--text);}
+#rename::backdrop{background:rgba(0,0,0,.6);}
+#rename h2{margin:0 0 12px; font-family:var(--display); font-weight:var(--display-weight,400); font-size:22px;}
+#rename input{display:block; width:100%; margin:0; padding:13px; font:inherit; font-size:18px; border:2px solid var(--line); border-radius:12px; background:#fff; color:#1c2333; -webkit-user-select:text; user-select:text;}
+#rename #renameErr{min-height:20px; margin:6px 0 10px; font-size:14px; font-weight:700; color:#a81c2b;}
+.rn-btns{display:flex; gap:10px;} .rn-btns button{flex:1; padding:13px; border:none; border-radius:12px; font-weight:900; font-size:17px;}
+.rn-no{background:rgba(120,100,70,.2); color:var(--text);} .rn-ok{background:var(--btn1,#a81c2b); color:var(--btn-ink,#fff);}
+.as{margin:0; text-align:center; color:var(--on-bg);} .as .link-btn{padding:10px 6px;}

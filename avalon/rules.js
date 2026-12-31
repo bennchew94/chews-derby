@@ -89,9 +89,9 @@ var Rules = (function(){
     name = cleanName(name);
     if(!name) return "Type your name first.";
     var me = seatOf(s, uid);
-    if(s.phase !== "lobby") return "The game has already started.";
+    if(me < 0 && s.phase !== "lobby") return "The game has already started.";
     if(s.players.some(function(p, i){ return i !== me && p.name.toLowerCase() === name.toLowerCase(); })) return "That name is taken. Try another one.";
-    if(me >= 0){ s.players[me].name = name; return null; }
+    if(me >= 0){ s.players[me].name = name; return null; }   // a player may change their name at any time
     if(s.players.length >= MAX) return "The table is full (" + MAX + " players).";
     s.players.push({ uid:uid, name:name });
     return null;
