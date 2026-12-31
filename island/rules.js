@@ -83,7 +83,12 @@ var Rules = (function(){
   }
 
   // ---------- state ----------
-  function create(){ return { phase:"lobby", step:1, players:[], goal:10, claims:[] }; }
+  // Tutorial mode: computer players take the empty seats, and leave when the game ends.
+  var BOTS = ["Robo Ali", "Robo Bee", "Robo Chong", "Robo Devi"];
+  function isBot(p){ return /^bot/.test(p.uid); }
+  function fill(s){ if(s.guide && s.players.length) for(var i=0;s.players.length<3;i++) s.players.push({ uid:"bot" + i, name:BOTS[i] }); }
+
+  function create(){ return { phase:"lobby", step:1, guide:false, players:[], goal:10, claims:[] }; }
   function seatOf(s, uid){ for(var i=0;i<s.players.length;i++) if(s.players[i].uid === uid) return i; return -1; }
   function nm(s, i){ return s.players[i].name; }
   function log(s, text, i){ s.log.unshift({ t:text, p:i == null ? -1 : i }); s.log.length = Math.min(s.log.length, 40); }
@@ -91,6 +96,7 @@ var Rules = (function(){
   function each(s){ return s.players.map(function(p, i){ return i; }); }
 
   function start(s){
+    fill(s);
     var n = s.players.length;
     if(n < MIN) return "You need at least " + MIN + " players.";
     s.size = n > 4 ? "large" : "small";
@@ -453,8 +459,53 @@ var Rules = (function(){
     return null;
   }
 
+  // How good a corner is: the dots on the tiles it touches, and a little more for different kinds of land.
+  function worth(size, board, v){
+    var kinds = {}, t = 0;
+    map(size).verts[v].h.forEach(function(h){ var x = board.hexes[h]; if(x.n){ t += 6 - Math.abs(7 - x.n); kinds[x.r] = 1; } });
+    return t + Object.keys(kinds).length * .5;
+  }
+  function bestCorner(size, board, list){ return list.slice().sort(function(a, b){ return worth(size, board, b) - worth(size, board, a); })[0]; }
+
+  // Plays one step for a computer player. Returns false if the game is waiting for a person.
+  function bot(s){
+    var free = each(s).filter(function(i){ return isBot(s.players[i]); }), me = s.turn, d = s.d && s.d[me], i, list;
+    function go1(i, a){ a.step = s.step; a.turn = s.turnNo; return act(s, s.players[i].uid, a) === null; }
+    if(s.phase === "discard"){
+      i = free.filter(function(i){ return s.owe[i]; })[0]; if(i == null) return false;
+      var out = none(), res = s.d[i].res.slice();
+      for(var k=0;k<s.owe[i];k++){ var top = res.indexOf(Math.max.apply(null, res)); res[top]--; out[top]++; }
+      return go1(i, { do:"discard", res:out });
+    }
+    if(s.offer && free.indexOf(me) < 0){
+      i = free.filter(function(i){ return !(i in s.offer.yes); })[0];
+      return i != null && go1(i, { do:"reply", offer:s.offer.no, yes:has(s.d[i].res, s.offer.want) && sum(s.offer.give) >= sum(s.offer.want) });
+    }
+    if(s.phase === "over" || s.phase === "lobby" || free.indexOf(me) < 0) return false;
+    if(s.phase === "setup" && setupKind(s) === "house") return go1(me, { do:"build", kind:"house", at:bestCorner(s.size, s.board, shuffle(spots(s, me, "house"))) });
+    if(s.phase === "monkey"){
+      list = s.board.hexes.map(function(h, i){ return i; }).filter(function(i){
+        var on = map(s.size).hexes[i].v.map(function(v){ return s.homes[v]; }).filter(Boolean);
+        return i !== s.board.monkey && on.length && on.every(function(h){ return h.p !== me; });
+      });
+      if(list.length) return go1(me, { do:"monkey", at:list[rnd(list.length)] });
+    }
+    if(s.phase === "main"){
+      var houses = spots(s, me, "house"), kind = ["town", "house", "road"].filter(function(k){ return has(d.res, COST[k]) && spots(s, me, k).length && (k !== "road" || !houses.length); })[0];
+      if(kind){ list = shuffle(spots(s, me, kind)); return go1(me, { do:"build", kind:kind, at:kind === "road" ? list[0] : bestCorner(s.size, s.board, list) }); }
+      if(s.deck.length && has(d.res, COST.card)) return go1(me, { do:"buy" });
+      var give = d.res.findIndex(function(n, r){ return n > rate(s, me, r); }), get = d.res.findIndex(function(n, r){ return !n && s.bank[r]; });
+      if(give >= 0 && get >= 0) return go1(me, { do:"bank", give:give, get:get });
+      var c = d.cards.filter(function(c){ return c.k === "ranger" && canPlay(s, c); })[0];
+      if(c) return go1(me, { do:"play", card:"ranger" });
+    }
+    return skip(s) === null;
+  }
+  function none(){ return [0,0,0,0,0]; }
+
   // An action from the host screen's own buttons.
   function host(s, a){
+    if(a.do === "guide"){ s.guide = !s.guide; return null; }
     if(a.do === "remove"){ if(s.phase === "lobby") s.players.splice(a.i, 1); return null; }
     if(a.do === "goal"){ if(s.phase === "lobby" && GOALS.indexOf(a.n) >= 0) s.goal = a.n; return null; }
     if(a.do === "start") return s.phase === "lobby" ? start(s) : null;
@@ -466,7 +517,7 @@ var Rules = (function(){
       return null;
     }
     if(a.do === "lobby"){
-      var keep = { players:s.players, goal:s.goal, step:s.step + 1 };
+      var keep = { guide:s.guide, players:s.players.filter(function(p){ return !isBot(p); }), goal:s.goal, step:s.step + 1 };
       Object.keys(s).forEach(function(k){ delete s[k]; });
       Object.assign(s, create(), keep);
       return null;
@@ -478,9 +529,9 @@ var Rules = (function(){
   function view(s, uid, online){
     var me = uid == null ? -1 : seatOf(s, uid), over = s.phase === "over", play = s.phase !== "lobby";
     var v = {
-      phase:s.phase, step:s.step, min:MIN, max:MAX, goal:s.goal, me:null,
+      phase:s.phase, step:s.step, guide:s.guide, min:MIN, max:MAX, goal:s.goal, me:null,
       players:s.players.map(function(p, i){
-        var o = { name:p.name, online:online ? !!online(p.uid) : true };
+        var o = { name:p.name, bot:isBot(p), online:isBot(p) || (online ? !!online(p.uid) : true) };
         if(play){
           var d = s.d[i];
           o.hand = sum(d.res); o.cards = d.cards.length; o.rangers = d.rangers; o.road = s.len ? s.len[i] : 0; o.points = points(s, i, over);
@@ -510,7 +561,7 @@ var Rules = (function(){
     return v;
   }
 
-  return { create:create, act:act, host:host, view:view, map:map, roll:roll, points:points, pathLength:pathLength, spots:spots, rate:rate, awardPath:awardPath,
+  return { create:create, act:act, host:host, view:view, bot:bot, worth:worth, bestCorner:bestCorner, map:map, roll:roll, points:points, pathLength:pathLength, spots:spots, rate:rate, awardPath:awardPath,
     RES:RES, CARDS:CARDS, COST:COST, STOCK:STOCK, SETS:SETS, GOALS:GOALS, JUNGLE:JUNGLE, MIN:MIN, MAX:MAX };
 })();
 if(typeof module !== "undefined") module.exports = Rules;

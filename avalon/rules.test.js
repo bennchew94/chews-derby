@@ -82,4 +82,15 @@ const few = R.create(); for(let i = 0; i < 4; i++) R.act(few, "p" + i, {do:"join
 const c = setup(5); const role = c.roles[2];
 assert.equal(R.act(c, "pnew", {do:"claim", i:2}), null); assert.equal(R.view(c, "pnew").me, null);
 R.host(c, {do:"claim", uid:"pnew", ok:true}); assert.equal(R.view(c, "pnew").me.role, role); assert.equal(R.view(c, "p2").me, null);
+// Tutorial mode: one person and computer players can finish a game, and the computers leave afterwards.
+for(let g = 0; g < 300; g++){
+  const s = R.create(); R.act(s, "p0", {do:"join", name:"P0"}); assert(R.host(s, {do:"start"}));
+  R.host(s, {do:"guide"}); assert.equal(R.host(s, {do:"start"}), null); assert.equal(s.players.length, 5);
+  let guard = 0; const me = () => s.players.findIndex(p => p.uid === "p0");
+  while(s.phase !== "over"){ assert(guard++ < 20000, "stuck in " + s.phase); if(!R.bot(s)) { const i = me(), v = R.view(s, "p0");
+    if(s.phase === "night") act(s, i, {do:"seen"}); else if(s.phase === "team"){ s.team = [0,1,2,3,4].slice(0, v.sizes[s.quest]); assert.equal(act(s, i, {do:"propose"}), null); }
+    else if(s.phase === "vote") act(s, i, {do:"vote", yes:Math.random() < .7}); else if(s.phase === "quest") act(s, i, {do:"card", ok:true});
+    else if(s.phase === "assassin") act(s, i, {do:"stab", i:v.me.targets[0]}); else R.host(s, {do:"next", step:s.step}); }; }
+  R.host(s, {do:"lobby"}); assert.deepEqual(s.players.map(p => p.uid), ["p0"]);
+}
 console.log("ok", seen);

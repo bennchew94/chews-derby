@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Chew's Derby</title>
 <meta name="claude:search" content="Chew's Derby: a 6-horse racing showcase for family gatherings. Browse each horse's profile card (running style and a Form star rating based on recent results), then watch a dramatic side-scrolling race with random late comebacks, surges, fades and photo finishes. Players scan a QR code to enter their name and pick a winner on their own phone, and the results show who picked right.">
+<link rel="stylesheet" href="../shared/guide.css">
 <style>
+  @font-face{ font-family:"Alfa Slab One"; src:url(../shared/fonts/alfa-slab-one.woff2) format("woff2"); font-display:swap; }
   :root{
     --bg1:#0e2a1a; --bg2:#14532d; --accent:#ffd166; --accent2:#ff8a3d;
     --green:#3ddc84; --red:#ff5c5c; --ink:#10231a; --muted:#cfe8d8;
@@ -31,8 +33,6 @@
   .hidden{display:none !important;}
 
   /* Pre-race screen */
-  .game-switch{display:flex; align-items:center; gap:8px; margin-bottom:10px; padding:10px 14px; border-radius:14px; background:linear-gradient(135deg,#1b2f5c,#2c4a8a); color:#fff; text-decoration:none; font-size:16px;}
-  .game-switch span{margin-left:auto; color:var(--accent); font-weight:800; font-size:14px;}
   .parade{position:relative; border-radius:16px; overflow:hidden; margin-bottom:10px; box-shadow:0 8px 24px rgba(0,0,0,.35); background:#8fd3ff;}
   .parade canvas{display:block; width:100%;}
   .start-row{display:flex; flex-direction:column; gap:10px;}
@@ -140,6 +140,33 @@
   .jmsg .big{display:block; font-size:30px; margin-bottom:6px;}
   .mybet{display:flex; align-items:center; gap:10px; justify-content:center; font-size:18px; font-weight:800; background:rgba(0,0,0,.25); border-radius:14px; padding:12px; margin:8px 0;}
   .err{color:#ffb0b0; font-size:14px; text-align:center; min-height:20px;}
+  /* Race-day look: mown turf, white rail, cream race-card paper */
+  :root{--display:"Alfa Slab One",Georgia,serif; --paper:#fdf6e3; --text:#2a1c10; --panel:#fdf6e3; --line:#dcc9a0; --radius:14px;}
+  body{background:repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 90px,rgba(0,0,0,.05) 90px 180px) fixed, linear-gradient(#2f8f4c,#17602f) fixed;}
+  header{padding-bottom:12px; border-bottom:5px solid #fff; box-shadow:0 3px 0 rgba(0,0,0,.18);}
+  header h1{font-family:var(--display); font-weight:400; font-size:clamp(20px,6vw,30px); text-shadow:0 2px 0 rgba(0,0,0,.3);}
+  .icon-btn,.games-link{background:var(--paper); color:var(--text); height:42px;} .icon-btn{width:42px;}
+  .games-link{display:flex; align-items:center; border-radius:999px; padding:0 16px; font-weight:800; font-size:15px; text-decoration:none;}
+  .big-btn,.small-btn{color:#fff; background:linear-gradient(#d3303c,#a81c2b);}
+  .big-btn{font-family:var(--display); font-weight:400; font-size:23px; border-radius:14px; box-shadow:0 5px 0 #6f0f1a; margin-bottom:5px;}
+  .big-btn:active{transform:translateY(4px); box-shadow:0 1px 0 #6f0f1a;}
+  .parade{border:5px solid #fff;}
+  .card,.legend-strip,.result{--muted:#6a563c; --accent:#a81c2b; color:var(--text); background:var(--paper); border:none; box-shadow:0 4px 0 rgba(0,0,0,.2);}
+  .card,.legend-strip{border-radius:14px;}
+  .card h2,.bet-res h4{font-family:var(--display); font-weight:400; text-transform:none; letter-spacing:0; font-size:19px;} .card h2 .sub{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  .horse-row,.pick,.bet-chip,.pl,.mybet,.bet-res{background:#f3e7c9;} .horse-row{border-radius:10px;} .hicon-box{background:#cfe6b8;}
+  .hdetails b{color:var(--text);} .post-badge{background:#e2d2a8;}
+  .st-starter{background:#ffd9bd; color:#8a3a00;} .st-finisher{background:#c4ecd2; color:#0d5a2d;} .st-sprinter{background:#e5d3fb; color:#5a219c;} .st-steady{background:#cbe7f8; color:#0c4f78;}
+  .add-bet input,.add-bet select,.join input{background:#fff; color:var(--text); border:2px solid var(--line);} .join input::placeholder,.add-bet input::placeholder{color:#8b7a60;}
+  .pick.on{border-color:var(--accent); background:#ffe3a6;} .err{color:#a81c2b;}
+  .result{border:6px solid #fff; border-radius:18px;} .result h3{font-family:var(--display); font-weight:400;}
+  .badge{background:#ffe3a6; color:#6b4300;} .badge.red{background:#f9cfcf; color:#8a1420;} .bet-res .nm-tag{background:#c4ecd2; color:#0d5a2d;}
+  .pick,.bet-chip .x{color:var(--text);} #miscHint{margin:4px 0 12px; font-size:15px; color:#fff;}
+  .commentary{background:rgba(12,40,22,.75); border-left-color:#ffd166;} .order .ord{background:rgba(12,40,22,.6);}
+  .overlay{flex-direction:column; gap:12px;} .overlay .result{min-height:0; flex:0 1 auto;} .overlay #guide{position:static; width:100%; max-width:440px; margin:0;}
+  html{background:#17602f;}
+  #guideBox{margin-top:12px; --muted:#6a563c;} #guideBox .g-toggle{border-width:3px;}
+  @media (min-width:700px){ .g-card p{font-size:17px;} .g-top b{font-size:20px;} .qr{width:210px; height:210px;} }
   .confetti{position:fixed; top:-20px; width:9px; height:14px; z-index:60; pointer-events:none; border-radius:2px; animation:fall linear forwards;}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg);}}
 </style>
@@ -147,16 +174,17 @@
 <body>
 <div id="app">
   <header>
-    <h1>🏇 Chew's <span>Derby</span></h1>
+    <h1>Chew's <span>Derby</span></h1>
+    <a class="games-link" id="gamesLink" href="../">Games</a>
     <button class="icon-btn" id="soundBtn" aria-label="Sound">🔊</button>
   </header>
+  <div id="guideSlot"></div>
 
   <!-- PRE-RACE SCREEN -->
   <div id="betScreen">
-    <a class="game-switch" href="../">🎲 <b>All games</b><span>Switch game</span></a>
     <div class="parade" id="parade"><canvas id="pv" aria-label="The six horses galloping"></canvas></div>
     <div class="start-row">
-      <button class="big-btn" id="startBtn">🏁 START RACE</button>
+      <button class="big-btn" id="startBtn">Start race</button>
       <div class="legend-strip" id="legendCard">
         <div class="legend-item"><span class="style-tag st-starter">STARTER</span>fast early, can tire late</div>
         <div class="legend-item"><span class="style-tag st-sprinter">SPRINTER</span>explosive mid-race burst</div>
@@ -164,6 +192,7 @@
         <div class="legend-item"><span class="style-tag st-steady">STEADY</span>even pace throughout</div>
       </div>
     </div>
+    <div id="guideBox"></div>
     <p class="hint" id="miscHint">Anything can happen in the last 300m.</p>
     <div class="card" id="betCard">
       <h2>Place your bets <span class="sub" id="betCount">0/20 players</span></h2>
@@ -2696,6 +2725,7 @@ var qrcode = function() {
 }));
 
 </script>
+<script src="../shared/guide.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2923,6 +2953,7 @@ var skyGrad=null, trackGrad=null; // cached per-resize gradients (recreating the
 function resize(){
   var w = $("cwrap").clientWidth || 360;
   var h = Math.round(clamp(w*0.95, 320, 760));
+  h = Math.min(h, Math.max(400, window.innerHeight - $("cwrap").getBoundingClientRect().top - window.scrollY - 76)); // keep all six lanes on a laptop screen
   if(window.innerHeight < 560) h = Math.round(clamp(window.innerHeight*0.78, 260, 620));
   DPR = Math.min(2, window.devicePixelRatio||1);
   cv.width = Math.round(w*DPR); cv.height = Math.round(h*DPR); cv.style.height = h+"px";
@@ -3480,9 +3511,27 @@ var Bets = (function(){
     writeRace({ raceId:N.raceId, status:"open", winner:null, at:Date.now(),
       horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style}; }) });
     pruneStale();
+    robots();
     render();
     if(!inited){ inited = true; init(); }
   }
+  // Tutorial: a few computer players bet too, so even one person sees a full round.
+  var ROBO = ["Robo Ali","Robo Bee","Robo Chong"];
+  function robots(){
+    var list = current(), isBot = function(b){ return ROBO.indexOf(b.name) >= 0 && /^[hl]-/.test(b.id); };
+    if(!Tut.on()) return list.filter(isBot).forEach(function(b){ drop(b.id); });
+    if(N.status !== "open" || list.some(isBot)) return;
+    ROBO.slice(0, MAX_PLAYERS - list.length).forEach(function(n){ put({ raceId:N.raceId, name:n, num:1+Math.floor(Math.random()*6), at:Date.now() }); });
+  }
+  function put(b){
+    if(live()){ var id = "h-"+rid(); queue(function(){ return N.db.doc("bets/"+id).set(b); }); }
+    else { b.id = "l-"+rid(); N.local.push(b); render(); }
+  }
+  function drop(id){
+    if(live()) queue(function(){ return N.db.doc("bets/"+id).delete(); });
+    else { N.local = N.local.filter(function(b){ return b.id !== id; }); render(); }
+  }
+  function people(){ return current().filter(function(b){ return ROBO.indexOf(b.name) < 0; }).length; }
   function close(){
     N.status = "closed";
     if(live()) queue(function(){ return N.db.doc("race/current").update({status:"closed"}); });
@@ -3503,16 +3552,12 @@ var Bets = (function(){
     e.preventDefault();
     var name = cleanName($("abName").value), num = +$("abHorse").value;
     if(!name || !num || current().length >= MAX_PLAYERS) return;
-    var b = { raceId:N.raceId, name:name, num:num, at:Date.now() };
-    if(live()){ var id = "h-"+rid(); queue(function(){ return N.db.doc("bets/"+id).set(b); }); }
-    else { b.id = "l-"+rid(); N.local.push(b); render(); }
+    put({ raceId:N.raceId, name:name, num:num, at:Date.now() });
     $("abName").value = ""; $("abHorse").value = "";
   }
   function removeBet(e){
     var btn = e.target.closest(".x"); if(!btn) return;
-    var id = btn.getAttribute("data-id");
-    if(live()) queue(function(){ return N.db.doc("bets/"+id).delete(); });
-    else { N.local = N.local.filter(function(b){ return b.id !== id; }); render(); }
+    drop(btn.getAttribute("data-id"));
   }
 
   function init(){
@@ -3528,6 +3573,7 @@ var Bets = (function(){
         N.ready = true;
         if(db && own){
           N.db = db; N.owner = true;
+          Tut.share();
           // carry over anything added offline before db arrived
           var pending = N.local.splice(0);
           writeRace({ raceId:N.raceId, status:N.status||"open", winner:null, at:Date.now(),
@@ -3544,7 +3590,7 @@ var Bets = (function(){
       });
     });
   }
-  return { open:open, close:close, finish:finish, _state:N };
+  return { open:open, close:close, finish:finish, robots:robots, people:people, isLive:live, _state:N };
 })();
 
 /* ---------------- Player phone view ---------------- */
@@ -3624,7 +3670,7 @@ var Join = (function(){
 
   function start(){
     $("betScreen").classList.add("hidden"); $("raceScreen").classList.add("hidden"); $("joinScreen").classList.remove("hidden");
-    $("soundBtn").classList.add("hidden");
+    $("soundBtn").classList.add("hidden"); $("gamesLink").classList.add("hidden");
     try{ $("jName").value = localStorage.getItem(NAME_KEY) || ""; }catch(e){}
     $("jPicks").addEventListener("click", function(e){
       var b = e.target.closest(".pick"); if(!b) return;
@@ -3652,7 +3698,61 @@ var Join = (function(){
       });
     });
   }
-  return { start:start };
+  // where this phone is, for the tutorial tips
+  function step(){
+    var r = J.race, m = mine();
+    if(!r) return "wait";
+    if(r.status !== "open") return r.status + (m ? "" : "-nobet");
+    if(m && !J.editing) return "placed";
+    if($("jForm").classList.contains("hidden")) return "full";
+    return !cleanName($("jName").value) ? "name" : !J.pick ? "pick" : "send";
+  }
+  return { start:start, step:step };
+})();
+
+/* ---------------- Tutorial mode ----------------
+   guide/current {on} is shared with the phones; each screen picks its own tip. */
+var Tut = (function(){
+  var on = false;
+  var PHONE = {
+    wait:   {t:"Almost there", b:"This phone is connecting to the big screen. Keep the page open."},
+    name:   {t:"Who are you?", b:"Tap the box and type your name, so everyone can see your bet on the big screen.", p:"#jName"},
+    pick:   {t:"Pick your winner", b:"Tap the horse you think will win. <b>Starters</b> are fast early and <b>Finishers</b> come late. The big screen shows each horse's last 5 races.", p:"#jPicks"},
+    send:   {t:"Happy with it?", b:"Press <b>Place bet</b>. You can still tap another horse first.", p:"#jSubmit"},
+    placed: {t:"Your bet is in", b:"Remember your number and colour. You can press <b>Change my bet</b> until the race starts.", p:"#jChange"},
+    full:   {t:"Betting is full", b:"20 players have already bet. Watch this race and join the next one."},
+    closed: {t:"Look at the big screen", b:"Find the horse with your number and cheer. Anything can happen in the last 300 metres."},
+    "closed-nobet": {t:"This race has started", b:"Watch the big screen. You can bet on the next race from this page."},
+    done:   {t:"The race is over", b:"This page shows if you picked the winner. Stay here, the next race opens by itself."}
+  };
+  PHONE["done-nobet"] = PHONE.done;
+  function hostTip(){
+    if(!$("resultOverlay").classList.contains("hidden")) return {t:"See who won", b:"The top three are shown here, then everyone who picked the winner. Press <b>Next race</b> for six new horses.", p:"#nextBtn"};
+    if(G && R){
+      if(G.phase === "gate") return {t:"Betting is closed", b:"The race starts in 3 seconds. Find your horse by the number on its cloth."};
+      var p = R.ranked()[0].pos / RACE_LEN;
+      return p < 0.4 ? {t:"Follow your number", b:"The strip at the top shows the whole track. The list under the race shows the order right now."}
+        : p < 0.7 ? {t:"Halfway", b:"Sprinters make their move about now. Starters may begin to tire."}
+        : {t:"The last 300 metres", b:"Finishers come fast now, so the leader is not safe. Shout!"};
+    }
+    var n = Bets.people();
+    if(!n) return {t:"Get everyone betting", b:(Bets.isLive() ? "Each player scans the code with their phone camera, types their name and taps a horse. No phone? " : "") + "Type a name, pick a horse and press <b>+ Add</b>.", p:"#qr,#addBet"};
+    return {t:n + (n > 1 ? " bets are in" : " bet is in"), b:"Wait until everyone has picked. Then press <b>Start race</b>, which closes the betting.", p:"#startBtn"};
+  }
+  function box(){ if(!IS_JOIN) $("guideBox").innerHTML = Guide.toggle(on, "Three computer players bet too."); }
+  function tick(){
+    var res = $("resultOverlay"), g = $("guide"), over = !res.classList.contains("hidden");
+    if(over !== (g.parentNode === res)) over ? res.prepend(g) : $("guideSlot").before(g);
+    Guide.show(!on ? null : IS_JOIN ? PHONE[Join.step()] : hostTip(), IS_JOIN ? null : function(){ set(false); });
+  }
+  function share(){ Bets._state.db.doc("guide/current").set({on:on}); }
+  function set(v){ on = v; if(Bets.isLive()) share(); Bets.robots(); box(); tick(); }
+  function start(){
+    box(); tick(); setInterval(tick, 300);
+    if(IS_JOIN) capUse("db").then(function(db){ if(db) db.doc("guide/current").onSnapshot(function(s){ on = !!(s.exists && s.data().on); tick(); }); });
+    else $("guideBox").addEventListener("click", function(e){ if(e.target.closest(".g-toggle")) set(!on); });
+  }
+  return { on:function(){ return on; }, share:share, start:start };
 })();
 
 
@@ -3716,6 +3816,7 @@ var Parade = (function(){
 // expose sim for testing
 window.__derby = { Race:Race, newField:newField, STYLES:STYLES, Bets:Bets };
 if(IS_JOIN) Join.start(); else showBetScreen();
+Tut.start();
 Net.onStatus(function(s){ var c = document.querySelector(".qr-cap"); if(c && !IS_JOIN) c.textContent = s === "online" ? "Scan to bet on your phone" : "Connecting… (needs internet)"; });
 })();
 </script>

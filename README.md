@@ -9,8 +9,13 @@ The front page (`index.html`) is the game menu. Each game has its own folder:
 | Chew's Derby | `derby/` | up to 20 |
 | Chew's Avalon | `avalon/` | 5 to 10 |
 | Chew's Island | `island/` | 2 to 6 |
+| Chew's Shophouse | `shophouse/` | 2 to 6 |
 
 Open a game on the big screen, then everyone scans the QR code or opens the shared link. No accounts or sign-in needed. Phones connect straight to the big screen using PeerJS (WebRTC), so keep the game open there while people are playing.
+
+## Tutorial mode
+
+Every game has a Tutorial mode switch on the big screen. While it is on, each screen shows what is happening, what to press and why, and computer players ("Robo Ali" and friends) fill the empty seats. A phone can hide its own tips at any time, and the big screen can end the tutorial for everyone without stopping the game. `shared/guide.js` draws the tips; each board game's `guide.js` picks the right one (the Derby's are in its `index.html`).
 
 ## Chew's Derby
 
@@ -22,10 +27,11 @@ Each has a "How to play" button on every screen (the `<dialog id="help">` in its
 
 - **Chew's Avalon** is a hidden-role game. Roles, votes and quest cards stay on each player's phone.
 - **Chew's Island** is our own island trading and building game: roll for resources, trade, build roads, houses and towns, and race to 10 points. The island is different every game, and larger with 5 or 6 players.
+- **Chew's Shophouse** is our own tile drafting game: take tiles from the crates, fill your rows and lay the best shophouse floor.
 
 How they are built:
 
 - `rules.js` holds all the rules, and decides what each phone is allowed to know. `ui.js` draws the screens (and `island/board.js` the island).
-- `shared/` has what they have in common: `net.js` connects the phones, `base.css` is the common look, `help.js` opens the instructions, and `vendor/` holds the PeerJS and QR code libraries.
+- `shared/` has what they have in common: `net.js` connects the phones, `base.css` is the common look (each game's `style.css` sets its theme), `help.js` opens the instructions, `fx.js` shows "Your turn", `covers/` has the menu pictures, `fonts/` the theme fonts (SIL Open Font License), and `vendor/` holds the PeerJS and QR code libraries.
 - The host screen runs the game. If it reloads, the game carries on and the phones reconnect. The host can also play from the host screen.
-- Run the rule tests with `node avalon/rules.test.js` and `node island/rules.test.js`.
+- Run the rule tests with `node avalon/rules.test.js`, `node island/rules.test.js` and `node shophouse/rules.test.js`.

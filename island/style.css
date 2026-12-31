@@ -1,10 +1,19 @@
-:root{ --bg0:#1f8f95; --bg1:#07272f; --bg2:#0f4f5c; --accent:#ffd166; --accent2:#ff8a3d; --good:#7be0a5; --evil:#ff8f8f; --ink:#10222b; --muted:#c6e4e6; }
+/* A tropical beach: lagoon water, sand cards, chunky wooden-toy buttons. */
+@font-face{ font-family:"Lilita One"; src:url(../shared/fonts/lilita-one.woff2) format("woff2"); font-display:swap; }
+:root{ --bg0:#7be0dc; --bg1:#0f7c93; --bg2:#25a6b3; --accent:#ffd166; --accent2:#ff9f43; --good:#1d7a45; --evil:#c23b3b; --ink:#16323b; --muted:#5a6a68;
+  --text:#16323b; --on-bg:#fff; --head:#0c6f80; --panel:#fff6df; --sheet:#fff6df; --line:#e3cb98; --well:#f6e4ba; --soft:#efd9a7; --chip:#fff6df; --sel:#ffe39a; --display:"Lilita One","Arial Rounded MT Bold",sans-serif; --display-weight:400; --radius:20px; }
+body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 20Q15 8 30 20T60 20T90 20T120 20' fill='none' stroke='%23fff' stroke-opacity='.13' stroke-width='4'/%3E%3C/svg%3E"), linear-gradient(#5fd0d0 0%,#25a6b3 45%,#0f7c93 100%) fixed;}
+h1{text-shadow:0 2px 0 rgba(8,60,72,.45);} .switch{color:var(--text);}
+.net{color:var(--text); background:#ffe39a;} .link-btn{color:#fff;} .card .link-btn{color:var(--muted);}
+.card{border:none; box-shadow:0 5px 0 #d9b878, 0 10px 22px rgba(4,50,60,.22);} .card h2{font-family:var(--display); text-transform:none; letter-spacing:.2px; font-size:18px;}
+.big-btn{box-shadow:0 5px 0 #cf7a1c; margin-bottom:5px;} .big-btn:active{transform:translateY(4px); box-shadow:0 1px 0 #cf7a1c;} .big-btn.quiet{box-shadow:0 5px 0 #cfb072;} .big-btn:disabled{box-shadow:none;}
+.g-toggle{border-width:3px;} .lobby .side h3{font-family:var(--display);}
 main{gap:0;} #side{display:contents;}
 #claims,#top{order:0;} #board{order:1;} #hand{order:2;} #action{order:3;} #table{order:4;} #more{order:5;}
 .host #app{max-width:1500px;}
 
 /* the island */
-#board svg{display:block; width:100%; height:auto; margin-bottom:12px; border-radius:20px; background:radial-gradient(circle at 50% 45%, #58c9cf 0%, #2596a6 60%, #17778b 100%); touch-action:manipulation;}
+#board svg{border:5px solid #fff6df; display:block; width:100%; height:auto; margin-bottom:12px; border-radius:20px; background:radial-gradient(circle at 50% 45%, #58c9cf 0%, #2596a6 60%, #17778b 100%); touch-action:manipulation;}
 #board text{text-anchor:middle; font-weight:900; pointer-events:none;}
 #board .em{font-size:44px;} #board .num{font-size:33px;} #board .jt{font-size:27px; fill:#10222b;} #board .ape{font-size:50px;}
 .tap{cursor:pointer; outline:none;}
@@ -20,33 +29,33 @@ polygon.spot{fill:rgba(255,255,255,.12); stroke-linejoin:round;}
 #top .card{padding:10px 14px;} #top .lobby{padding:14px;}
 .turn{display:flex; align-items:center; gap:12px;}
 .turn .status{flex:1; margin:0; text-align:left; font-size:19px;} .turn .hint{margin:2px 0 0; text-align:left;}
-.turn.mine .status{color:var(--accent);}
+.turn.mine .status{color:#b24a00;}
 .dice{display:flex; gap:6px; flex:none;}
 .die{display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); width:38px; height:38px; padding:5px; border-radius:9px; background:#fff;}
 .die i{width:7px; height:7px; margin:auto; border-radius:50%; background:var(--ink);} .die i.o{visibility:hidden;}
-.dot{width:18px; height:18px; flex:none; border-radius:6px; border:2px solid rgba(255,255,255,.75);}
+.dot{width:20px; height:20px; flex:none; border-radius:7px; border:2px solid #16323b;}
 
 /* my hand and choices */
 .res{display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
-.r{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; border:2px solid transparent; border-radius:12px; padding:7px 2px; background:rgba(0,0,0,.24); font-size:12px; font-weight:700; color:var(--muted);}
-.r b{font-size:20px; color:#fff; white-space:nowrap;} .r.zero b{opacity:.45;}
-.r.on{border-color:var(--accent); background:rgba(255,209,102,.18);}
-.r .pm{display:flex; gap:3px; width:100%;} .r .pm button{flex:1; min-width:0; height:38px; padding:0; border:none; border-radius:9px; background:rgba(255,255,255,.16); font-size:21px; font-weight:900;} .r .pm button:disabled{opacity:.25;}
+.r{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; border:2px solid transparent; border-radius:12px; padding:7px 2px; background:var(--well); font-size:12px; font-weight:700; color:var(--muted);}
+.r b{font-size:20px; color:var(--text); white-space:nowrap;} .r.zero b{opacity:.45;}
+.r.on{border-color:var(--accent); background:var(--sel);}
+.r .pm{display:flex; gap:3px; width:100%;} .r .pm button{flex:1; min-width:0; height:38px; padding:0; border:none; border-radius:9px; background:#fffaf0; box-shadow:0 2px 0 #d9b878; font-size:21px; font-weight:900;} .r .pm button:disabled{opacity:.25;}
 .note{margin:8px 0 0; font-weight:700; font-size:15px;}
 .row{display:grid; grid-template-columns:1fr 1fr; gap:8px;} .row + .row,.card > .row{margin-top:10px;}
-.make{display:flex; flex-direction:column; align-items:flex-start; gap:3px; border:2px solid rgba(255,255,255,.22); border-radius:14px; padding:10px 12px; background:rgba(0,0,0,.24); font-size:17px; font-weight:900; text-align:left;}
-.make small{font-size:15px; font-weight:600; color:var(--muted);} .make:not(:disabled){border-color:var(--accent); background:rgba(255,209,102,.16);} .make:disabled{opacity:.5;}
-.big-btn.quiet{background:rgba(255,255,255,.14); color:#fff;} .row .big-btn{font-size:18px; padding:14px 8px;}
+.make{display:flex; flex-direction:column; align-items:flex-start; gap:3px; border:2px solid var(--line); border-radius:14px; padding:10px 12px; background:var(--well); font-size:17px; font-weight:900; text-align:left;}
+.make small{font-size:15px; font-weight:600; color:var(--muted);} .make:not(:disabled){border-color:#ff9f43; background:var(--sel);} .make:disabled{opacity:.5;}
+.row .big-btn{font-size:18px; padding:14px 8px;}
 .lbl{margin:12px 0 6px; font-weight:800; font-size:15px;} .lbl:first-child{margin-top:0;}
-.deal{display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid rgba(255,255,255,.14);} .deal:first-of-type{border-top:none;} .deal span{flex:1; min-width:0; font-weight:700; line-height:1.4;}
-.cardrow{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid rgba(255,255,255,.14); line-height:1.35;} .cardrow span{flex:1; font-size:14px; color:var(--muted);} .cardrow b{display:block; font-size:16px; color:#fff;}
+.deal{display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line);} .deal:first-of-type{border-top:none;} .deal span{flex:1; min-width:0; font-weight:700; line-height:1.4;}
+.cardrow{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); line-height:1.35;} .cardrow span{flex:1; font-size:14px; color:var(--muted);} .cardrow b{display:block; font-size:16px; color:var(--text);}
 #action .big-btn{margin-bottom:0;} #action > .big-btn,#action > .row{margin-bottom:12px;}
 
 /* players */
-.pl{display:flex; align-items:center; gap:9px; padding:9px 8px; border-radius:12px;} .pl.now{background:rgba(255,209,102,.18);} .pl.off .who b{opacity:.55;}
+.pl{display:flex; align-items:center; gap:9px; padding:9px 8px; border-radius:12px;} .pl.now{background:var(--sel);} .pl.off .who b{opacity:.55;}
 .pl .who{flex:1; min-width:0;} .pl .who b{display:block; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .pl .who small{font-size:13px; color:var(--muted);}
 .pl .gain{font-weight:900; font-size:15px; color:var(--good); white-space:nowrap;} .pl .pts{font-size:22px; font-weight:900; min-width:34px; text-align:right;}
-.log{margin:0; padding:0; list-style:none; font-size:14px; line-height:1.6; color:var(--muted);} .log li:first-child{color:#fff; font-weight:700;}
+.log{margin:0; padding:0; list-style:none; font-size:14px; line-height:1.6; color:var(--muted);} .log li:first-child{color:var(--text); font-weight:700;}
 
 @media (min-width:900px){
   .host.play main{flex-direction:row; align-items:flex-start; gap:16px;}
@@ -55,3 +64,7 @@ polygon.spot{fill:rgba(255,255,255,.12); stroke-linejoin:round;}
   .host.play .turn .status{font-size:24px;} .host.play .hint{font-size:15px;} .host.play .die{width:48px; height:48px;} .host.play .die i{width:9px; height:9px;}
   .host:not(.play) main{max-width:1040px; margin:0 auto;}
 }
+g.point .spot{stroke:#ff3d7f; stroke-width:12; fill:rgba(255,61,127,.45);}
+#board svg.point{border-radius:20px;}
+.dice.roll .die{animation:tumble .55s ease-out;} .dice.roll .die + .die{animation-duration:.7s;}
+@keyframes tumble{from{transform:translateY(-26px) rotate(-220deg); opacity:.2;}}
