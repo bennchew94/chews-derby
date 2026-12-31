@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-game="chewsLiarDice">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chew's Liar Dice</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Chew's <span>Liar Dice</span></h1>
+    <button class="switch" data-help>How to play</button>
+    <a class="switch" id="switch" href="../">Games</a>
+    <button class="switch hidden" id="endBtn">End game</button>
+  </header>
+  <p class="net hidden" id="net" role="status"></p>
+  <main>
+    <div id="claims"></div>
+    <div id="top"></div>
+    <div id="mine"></div>
+    <div id="action"></div>
+    <div id="table"></div>
+    <div id="more"></div>
+  </main>
+</div>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><h2 id="helpTitle">How to play Liar Dice</h2><button class="switch" data-help-close>Close</button></div>
+  <div class="body">
+    <p>Playing for the first time? The host can turn on <b>Tutorial mode</b> before the game or during it. Everyone then sees tips for what to press, and can exit at any time.</p>
+    <h3>The goal</h3>
+    <p>Be the last player with dice. Everyone starts with 5 dice, hidden under a cup on their own phone.</p>
+    <h3>Each round</h3>
+    <ol>
+      <li><b>Look under your cup.</b> Tap it to lift it, and tap again to cover your dice. Don't let anyone see your phone.</li>
+      <li><b>Bid.</b> The first player says how many dice of one number there are under <b>all</b> the cups together, such as "4 fives". You only know your own dice, so you are guessing, or bluffing.</li>
+      <li><b>Raise or call.</b> The next player must bid higher, or call the last bidder a liar.</li>
+      <li><b>All the cups lift</b> when someone calls, and the dice are counted.</li>
+    </ol>
+    <h3>Bidding higher</h3>
+    <table>
+      <tr><td>More dice</td><td>Any number on the dice. After 4 fives you can bid 5 twos.</td></tr>
+      <tr><td>Same amount</td><td>Only a higher number on the dice. After 4 fives you can bid 4 sixes.</td></tr>
+    </table>
+    <h3>Who loses a die?</h3>
+    <ul>
+      <li>If there are at least as many as the bid, the bid was true. The player who called loses a die.</li>
+      <li>If there are fewer, the bid was a lie. The bidder loses a die.</li>
+    </ul>
+    <p>Whoever lost the die starts the next round. Lose your last die and you are out.</p>
+    <h3>Wild ones</h3>
+    <p>With this on, every 1 counts as whatever number was bid. If the bid is 4 fives, count all the 5s and all the 1s. If the bid is on ones, only the 1s count. The host can turn this off before the game.</p>
+    <h3>Tips for the first game</h3>
+    <ul>
+      <li>With wild ones, about a third of all the dice match any number from 2 to 6. With 15 dice, expect about 5. Without wild ones, expect about a sixth.</li>
+      <li>Bids often tell you what someone has. Or what they want you to think.</li>
+      <li>If you always tell the truth, people will learn to read you.</li>
+    </ul>
+  </div>
+</dialog>
+<div id="toast" role="alert"></div>
+<script src="../shared/vendor/peerjs.min.js"></script>
+<script src="../shared/vendor/qrcode.js"></script>
+<script src="rules.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/help.js"></script>
+<script src="../shared/fx.js"></script>
+<script src="../shared/rename.js"></script>
+<script src="../shared/guide.js"></script>
+<script src="guide.js"></script>
+<script src="dice.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
