@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-game="chewsIsland">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chew's Island</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🏝️ Chew's <span>Island</span></h1>
+    <button class="switch" data-help>How to play</button>
+    <a class="switch" id="switch" href="../">Games</a>
+    <button class="switch hidden" id="endBtn">End game</button>
+  </header>
+  <p class="net hidden" id="net" role="status"></p>
+  <main>
+    <div id="board"></div>
+    <div id="side">
+      <div id="claims"></div>
+      <div id="top"></div>
+      <div id="hand"></div>
+      <div id="action"></div>
+      <div id="table"></div>
+      <div id="more"></div>
+    </div>
+  </main>
+</div>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><h2 id="helpTitle">How to play Island</h2><button class="switch" data-help-close>Close</button></div>
+  <div class="body">
+    <h3>The goal</h3>
+    <p>Settle the island faster than everyone else. The first player to reach 10 points on their own turn wins. The host can change this to 8 for a short game or 12 for a long one.</p>
+    <h3>Getting started</h3>
+    <p>Everyone places a house and a road, one player at a time. Then everyone places a second house and road, in reverse order. The second house gives you your first resources.</p>
+    <p>Good spots touch numbers with many dots, because those are rolled most often. Try to touch different kinds of land.</p>
+    <h3>Your turn</h3>
+    <ol>
+      <li><b>Roll the dice.</b> Every tile with that number pays everyone who lives on its corners: 1 resource for a house, 2 for a town.</li>
+      <li><b>Trade</b> with the other players or the bank.</li>
+      <li><b>Build</b> as much as you can pay for, then end your turn.</li>
+    </ol>
+    <h3>What things cost</h3>
+    <table>
+      <tr><td>Road</td><td>🪵 Timber, 🧱 Clay</td></tr>
+      <tr><td>House</td><td>🪵 Timber, 🧱 Clay, 🌾 Rice, 🥭 Fruit<br>Worth 1 point. It must join your road and be at least 2 roads away from any other house or town.</td></tr>
+      <tr><td>Town</td><td>2 🌾 Rice, 3 ⛏️ Tin<br>Worth 2 points. It replaces one of your houses.</td></tr>
+      <tr><td>Card</td><td>🌾 Rice, 🥭 Fruit, ⛏️ Tin<br>A secret card that helps you later.</td></tr>
+    </table>
+    <h3>Trading</h3>
+    <ul>
+      <li>On your turn, offer a trade to everyone and choose who to deal with.</li>
+      <li>When it is someone else's turn, you can accept their offer or send them one of your own.</li>
+      <li>The bank swaps 4 of the same resource for 1 of anything. A house on a jetty gets a better price: 3 for 1, or 2 for 1 on the resource shown.</li>
+    </ul>
+    <h3>The monkey</h3>
+    <p>When someone rolls a 7, no land pays out. Anyone holding more than 7 resources discards half. The player who rolled then moves the monkey to another tile and takes 1 random resource from someone living beside it. A tile with the monkey on it pays nothing.</p>
+    <h3>Cards</h3>
+    <p>You can play one card each turn, even before you roll, but not on the turn you buy it.</p>
+    <table>
+      <tr><td>🧑‍🌾 Ranger</td><td>Move the monkey and take 1 resource.</td></tr>
+      <tr><td>🚧 Road crew</td><td>Build 2 roads for free.</td></tr>
+      <tr><td>🧺 Big harvest</td><td>Take any 2 resources from the bank.</td></tr>
+      <tr><td>🏪 Market day</td><td>Name a resource. Everyone hands you all of theirs.</td></tr>
+      <tr><td>🎉 Feast</td><td>1 point. Counts by itself and stays secret.</td></tr>
+    </table>
+    <h3>Bonus points</h3>
+    <ul>
+      <li><b>Longest road, 2 points.</b> The first unbroken road of at least 5. Someone else takes it by building a longer one.</li>
+      <li><b>Most rangers, 2 points.</b> The first to play 3 rangers. Someone else takes it by playing more.</li>
+    </ul>
+  </div>
+</dialog>
+<div id="toast" role="alert"></div>
+<script src="../shared/vendor/peerjs.min.js"></script>
+<script src="../shared/vendor/qrcode.js"></script>
+<script src="rules.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/help.js"></script>
+<script src="board.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
