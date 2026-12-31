@@ -41,7 +41,7 @@ body{background:
 .seats{display:grid; gap:7px;} .seat{padding:8px 11px; border-radius:12px; background:var(--well); border:3px solid transparent;} .seat.now{border-color:var(--accent); background:var(--sel);} .seat.gone{opacity:.5;}
 .who{display:flex; align-items:center; gap:8px; min-height:28px;} .who b{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:17px;} .who small{color:var(--muted); font-weight:700;}
 .said{display:flex; align-items:center; gap:4px; padding:2px 7px; border-radius:9px; font-weight:900; font-size:16px; color:var(--muted); --d:20px;} .said.top{background:#a81428; color:#fff;}
-.dice{display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; --d:34px;} .hid{width:15px; height:15px; border-radius:4px; background:#c9a86a;}
+.dice{display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; --d:34px;} .lives{display:flex; gap:3px; font-size:21px; line-height:1.1; color:#d21f30;} .spent{opacity:.2; color:#2b1608;}
 .dice .die{border-radius:9px; animation:pop .35s both;} .dice .miss{animation:pop .35s both, fade .4s 1.2s forwards;} .dice .hit{animation:pop .35s both, glow .4s 1.2s forwards;}
 @keyframes pop{from{opacity:0; transform:translateY(-14px) rotate(-25deg);}} @keyframes fade{to{opacity:.3;}} @keyframes glow{to{box-shadow:0 0 0 3px #d21f30, 0 0 12px 3px #ffc233;}}
 .lost{animation:lost .3s 1.9s forwards;} @keyframes lost{to{border-color:#d21f30;}}
@@ -52,6 +52,6 @@ body{background:
   .host.play main{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:0 18px; align-items:start; grid-template-rows:auto auto auto auto 1fr;}
   .host.play main > *{grid-column:1;} .host.play #table{grid-column:2; grid-row:1 / span 6;}
   .host.play .status{font-size:32px;} .host.play .bidnow{font-size:120px; --d:112px;} .host.play .verdict{font-size:23px;} .host.play .verdict b{font-size:30px;} .host.play .hint{font-size:18px;}
-  .host.play .seats{gap:11px;} .host.play .seats.many{grid-template-columns:1fr 1fr;} .host.play .seat{padding:10px 14px;} .host.play .who b{font-size:23px;} .host.play .said{font-size:22px; --d:28px;} .host.play .dice{--d:46px; gap:7px;} .host.play .hid{width:22px; height:22px; border-radius:6px;}
+  .host.play .seats{gap:11px;} .host.play .seats.many{grid-template-columns:1fr 1fr;} .host.play .seat{padding:10px 14px;} .host.play .who b{font-size:23px;} .host.play .said{font-size:22px; --d:28px;} .host.play .dice{--d:46px; gap:7px;} .host.play .lives{font-size:30px; gap:5px;}
   .host.play .places li{font-size:22px;}
 }
