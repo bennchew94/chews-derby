@@ -135,7 +135,8 @@
   .pick-grid{display:grid; grid-template-columns:1fr; gap:8px; margin:6px 0 14px;}
   .pick{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:rgba(0,0,0,.22); border:2px solid transparent; border-radius:14px; padding:9px 10px; font-size:16px; font-weight:800;}
   .pick .cloth{margin:0;}
-  .pick .st{margin-left:auto;}
+  .pick .hinfo{font-weight:400;} .pick .hname,.pick .post-badge{white-space:normal;}
+  #jField{margin-top:12px;}
   .pick.on{border-color:var(--accent); background:rgba(255,209,102,.18);}
   .jmsg{font-size:17px; font-weight:700; text-align:center; line-height:1.45; padding:10px 4px;}
   .jmsg .big{display:block; font-size:30px; margin-bottom:6px;}
@@ -230,11 +231,17 @@
         <label for="jName">Your name</label>
         <input id="jName" maxlength="20" placeholder="e.g. Uncle Lim">
         <label>Who will win?</label>
+        <p class="hint" style="text-align:left; margin:2px 0 0">Form ★ = 1 star for each top 3 finish in its last 5 races.</p>
         <div class="pick-grid" id="jPicks"></div>
         <button class="big-btn" id="jSubmit" type="submit">Place bet</button>
         <p class="err" id="jErr"></p>
       </form>
       <div id="jMine" class="hidden"></div>
+    </div>
+    <div class="card join hidden" id="jField">
+      <h2>The Field</h2>
+      <p class="hint" style="text-align:left; margin:0 0 10px">Form ★ = 1 star for each top 3 finish in its last 5 races.</p>
+      <div id="jFieldList" class="pick-grid" style="margin:0"></div>
     </div>
   </div>
 
@@ -2913,16 +2920,20 @@ var $ = function(id){ return document.getElementById(id); };
 function clothHTML(n, extra){ var c=CLOTH[n-1]; return '<span class="cloth" style="background:'+c.bg+';color:'+c.fg+'">'+n+'</span>'; }
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
+// what everyone may know about a horse: gate, running style, Form stars and the results behind them
+function horseInfo(h){
+  var st = STYLES[h.style], form = String(h.recentForm||"").replace(/[^1-6]/g,"").slice(0,5), stars = clamp(formTop3Count(form), 1, 5);
+  return '<div class="hinfo">'+
+      '<div class="hname">'+esc(h.name)+' <span class="post-badge">Gate '+(+h.num)+'</span></div>'+
+      '<div class="hmeta">'+(st ? '<span class="style-tag st-'+esc(h.style)+'">'+st.label+'</span>' : '')+
+      (form ? '<span>Form '+"★★★★★".slice(0,stars)+'<span style="opacity:.3">'+"★★★★★".slice(stars)+'</span></span>' : '')+'</div>'+
+      (form ? '<div class="hdetails"><b>Last 5 races</b> '+form.split("").join("-")+'</div>' : '')+
+    '</div>';
+}
 function renderField(){
   var f=S.field;
   $("winList").innerHTML = f.map(function(h,i){
-    return '<div class="horse-row"><div class="hicon-box"><canvas id="hicon'+i+'"></canvas>'+clothHTML(h.num)+'</div>'+
-      '<div class="hinfo">'+
-        '<div class="hname">'+esc(h.name)+' <span class="post-badge">Gate '+h.post+'</span></div>'+
-        '<div class="hmeta"><span class="style-tag st-'+h.style+'">'+STYLES[h.style].label+'</span>'+
-        '<span>Form '+ "★★★★★".slice(0,h.stars)+'<span style="opacity:.3">'+"★★★★★".slice(h.stars)+'</span></span></div>'+
-        '<div class="hdetails"><b>Last 5 races</b> '+h.recentForm.split("").join("-")+'</div>'+
-      '</div></div>';
+    return '<div class="horse-row"><div class="hicon-box"><canvas id="hicon'+i+'"></canvas>'+clothHTML(h.num)+'</div>'+horseInfo(h)+'</div>';
   }).join("");
   f.forEach(function(h,i){ drawFieldIcon($("hicon"+i), h, i); });
 }
@@ -3444,7 +3455,7 @@ function confetti(n){
 /* ============================================================
    BETS: players scan a QR, enter a name, pick a horse.
    Shared state lives in the artifact's db:
-     race/current  {raceId, status:"open"|"closed"|"done", horses:[{num,name,style}], winner}
+     race/current  {raceId, status:"open"|"closed"|"done", horses:[{num,name,style,recentForm}], winner}
      bets/<id>     {raceId, name, num, at}   (players write bets/<their user id>,
                                              the host writes bets/h-<random> for people without a phone)
    Without db (offline / signed out) the host screen keeps bets locally.
@@ -3515,7 +3526,7 @@ var Bets = (function(){
     if(!keep || !N.raceId){ N.raceId = rid(); N.local = []; }
     N.status = "open";
     writeRace({ raceId:N.raceId, status:"open", winner:null, at:Date.now(),
-      horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style}; }) });
+      horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style, recentForm:h.recentForm}; }) });
     pruneStale();
     robots();
     render();
@@ -3583,7 +3594,7 @@ var Bets = (function(){
           // carry over anything added offline before db arrived
           var pending = N.local.splice(0);
           writeRace({ raceId:N.raceId, status:N.status||"open", winner:null, at:Date.now(),
-            horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style}; }) });
+            horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style, recentForm:h.recentForm}; }) });
           pending.forEach(function(b){ var id="h-"+rid(); queue(function(){ return db.doc("bets/"+id).set({raceId:b.raceId,name:b.name,num:b.num,at:b.at}); }); });
           N.unsub = db.collection("bets").onSnapshot(function(s){
             N.docs = s.docs.map(function(d){ var x = d.data(); return { id:d.id, raceId:x.raceId, name:cleanName(x.name), num:+x.num, at:+x.at||0 }; })
@@ -3621,14 +3632,19 @@ var Join = (function(){
   function renderPicks(){
     var r=J.race;
     $("jPicks").innerHTML = r.horses.map(function(h){
-      var st = STYLES[h.style];
-      return '<button type="button" class="pick'+(J.pick===h.num?' on':'')+'" data-n="'+(+h.num)+'">'+clothHTML(+h.num)+'<span>'+esc(h.name)+'</span>'+
-        (st?'<span class="style-tag st-'+esc(h.style)+' st">'+st.label+'</span>':'')+'</button>';
+      return '<button type="button" class="pick'+(J.pick===h.num?' on':'')+'" data-n="'+(+h.num)+'">'+clothHTML(+h.num)+horseInfo(h)+'</button>';
     }).join("");
   }
   function horseName(n){ var h = J.race && J.race.horses.filter(function(x){ return +x.num===+n; })[0]; return h ? h.name : "#"+n; }
 
+  // the pick buttons already show the horses; the other screens list them below until the race is over
   function render(){
+    renderState();
+    var r = J.race, show = r && r.status !== "done" && $("jForm").classList.contains("hidden");
+    if(show) $("jFieldList").innerHTML = r.horses.map(function(h){ return '<div class="horse-row">'+clothHTML(+h.num)+horseInfo(h)+'</div>'; }).join("");
+    $("jField").classList.toggle("hidden", !show);
+  }
+  function renderState(){
     var r = J.race, m = mine();
     if(!r){ wait('<span class="big">⏳</span>Waiting for the host to open betting…'); return; }
     var others = J.bets.filter(function(b){ return b.raceId===r.raceId && b.id!==J.uid; }).length;
@@ -3735,7 +3751,7 @@ var Tut = (function(){
   var PHONE = {
     wait:   {t:"Almost there", b:"This phone is connecting to the big screen. Keep the page open."},
     name:   {t:"Who are you?", b:"Tap the box and type your name, so everyone can see your bet on the big screen.", p:"#jName"},
-    pick:   {t:"Pick your winner", b:"Tap the horse you think will win. <b>Starters</b> are fast early and <b>Finishers</b> come late. The big screen shows each horse's last 5 races.", p:"#jPicks"},
+    pick:   {t:"Pick your winner", b:"Tap the horse you think will win. <b>Starters</b> are fast early and <b>Finishers</b> come late. More <b>Form</b> stars mean more top 3 finishes in its last 5 races.", p:"#jPicks"},
     send:   {t:"Happy with it?", b:"Press <b>Place bet</b>. You can still tap another horse first.", p:"#jSubmit"},
     placed: {t:"Your bet is in", b:"Remember your number and colour. You can press <b>Change my bet</b> until the race starts.", p:"#jChange"},
     full:   {t:"Betting is full", b:"20 players have already bet. Watch this race and join the next one."},
