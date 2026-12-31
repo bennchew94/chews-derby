@@ -137,6 +137,7 @@
   .pick .cloth{margin:0;}
   .pick .hinfo{font-weight:400;} .pick .hname,.pick .post-badge{white-space:normal;}
   #jField{margin-top:12px;}
+  #raceScreen.on-phone{flex:none; margin-bottom:12px;}
   .pick.on{border-color:var(--accent); background:rgba(255,209,102,.18);}
   .jmsg{font-size:17px; font-weight:700; text-align:center; line-height:1.45; padding:10px 4px;}
   .jmsg .big{display:block; font-size:30px; margin-bottom:6px;}
@@ -317,6 +318,15 @@ var Net = (function(){
     var msg = { t:"state", state:state };
     Object.keys(conns).forEach(function(k){ try{ conns[k].conn.send(msg); }catch(e){} });
   }
+  // race frames: sent as they happen and never stored; a phone that falls behind skips some
+  var liveFn = null;
+  function cast(d){
+    var msg = { t:"live", d:d };
+    Object.keys(conns).forEach(function(k){
+      var c = conns[k].conn;
+      try{ if(c.open && !(c.dataChannel && c.dataChannel.bufferedAmount > 65536)) c.send(msg); }catch(e){}
+    });
+  }
   function setStatus(s){ connected = s === "online"; if(statusFn) statusFn(s); }
 
   // ---------- host ----------
@@ -385,6 +395,7 @@ var Net = (function(){
       c.on("data", function(m){
         if(!m) return;
         if(m.t === "state"){ state = m.state || {}; synced = true; emit(); }
+        else if(m.t === "live"){ if(liveFn && m.d) liveFn(m.d); }
         else if(m.t === "ack" && pending[m.id]){ var p = pending[m.id]; delete pending[m.id]; m.ok ? p.res() : p.rej({code:"invalid_argument", message:"refused"}); }
       });
       c.on("close", function(){ setStatus("reconnecting"); failPending(); setTimeout(dial, Math.min(8000, 1500 + 800*(tries++))); });
@@ -430,6 +441,8 @@ var Net = (function(){
       return Promise.resolve(name === "db" ? db : name === "user" ? user : null);
     },
     onStatus:function(fn){ statusFn = fn; },
+    cast:cast,
+    onLive:function(fn){ liveFn = fn; },
     isOnline:function(){ return connected; }
   };
 })();
@@ -2762,6 +2775,11 @@ var STYLES = {
   steady:   {label:"Steady",   curve:function(p){ return 1.004; }}
 };
 
+// Players see style and Form on their phones, so neither may give the winner away. BALANCE evens out how
+// often each style wins, and LUCK is how good a horse feels today: rolled at the start, shown to nobody.
+var BALANCE = { starter:1.020, sprinter:1.009, finisher:0.985, steady:0.998 };
+var LUCK = 0.045;
+
 // horses: [{ability, style}]
 function Race(horses, seed, hooks){
   this.r = rngFrom(seed);
@@ -2769,7 +2787,7 @@ function Race(horses, seed, hooks){
   this.t = 0; this.done = false; this.finishOrder = [];
   var r = this.r, self = this;
   this.h = horses.map(function(hd, i){
-    return { i:i, ability:hd.ability, style:STYLES[hd.style], pos:0, prev:0, v:0, noise:0,
+    return { i:i, ability:(hd.ability + r()*LUCK)*BALANCE[hd.style], style:STYLES[hd.style], pos:0, prev:0, v:0, noise:0,
       mult:1, surge:0, surgeTarget:0, fade:1, stumbleT:0, breakT:0, finishT:null, rankAt70:null, gapAt70:0, maxBehind:0 };
   });
   // Pre-roll dramatic events
@@ -2806,7 +2824,8 @@ Race.prototype.step = function(){
       var s = hs[Math.floor(r()*hs.length)]; s.stumbleT = 0.9; this.emit("stumble", {h:s});
     }
   }
-  var mean = 0; for(i=0;i<hs.length;i++) mean += hs[i].pos; mean/=hs.length;
+  // read the leading positions once, so every gate is treated the same (later gates used to win more)
+  var leadPos = lead.pos, secondPos = rk[1].pos;
   for(i=0;i<hs.length;i++){
     h = hs[i]; h.prev = h.pos;
     var p = clamp(h.pos/RACE_LEN, 0, 1);
@@ -2815,10 +2834,10 @@ Race.prototype.step = function(){
     if(h.surge>0 && h.surge<h.surgeTarget) h.surge = Math.min(h.surgeTarget, h.surge + h.surgeTarget*DT*1.1);
     var m = h.ability * h.style.curve(p) * (1+h.noise) * (1+h.surge) * h.fade;
     // gentle pack compression keeps it close (more for horses far behind)
-    var behind = lead.pos - h.pos;
+    var behind = leadPos - h.pos;
     m *= 1 + 0.05*clamp(behind/25, 0, 1);
     // runaway leaders ease off a touch, so finishes stay tight
-    if(h===lead){ var lead2 = rk[1].pos; m *= 1 - 0.035*clamp((h.pos-lead2)/8, 0, 1); }
+    if(h===lead){ m *= 1 - 0.035*clamp((leadPos-secondPos)/8, 0, 1); }
     if(h.breakT > 0){ m *= (this.t < 0.4 ? 0.35 : 0.78); h.breakT -= DT; if(this.t<DT*1.5) this.emit("break",{h:h}); }
     if(h.stumbleT > 0){ m *= 0.55; h.stumbleT -= DT; }
     // acceleration from standing start
@@ -2878,8 +2897,8 @@ function newField(){
     field.push({
       num:i+1, name:names.splice(ni,1)[0], coat:coats.splice(ci,1)[0],
       style: STYLE_KEYS[Math.floor(r()*4)],
-      // recent form nudges true ability, so the star rating below is actually predictive, not just decorative
-      ability: 0.972 + formFactor*0.028 + r()*0.028,
+      // recent form is only a tiny help; the luck of the day in Race() matters far more
+      ability: 0.982 + formFactor*0.005,
       post: i+1, recentForm: recentForm,
       // Form stars = a direct, countable rule: 1 star per top-3 finish in the last 5 races (min 1 star)
       stars: clamp(top3, 1, 5)
@@ -2983,21 +3002,24 @@ window.addEventListener("resize", function(){ if(!$("raceScreen").classList.cont
 
 var R=null, G=null; // live race + view state
 
-function startRace(){
+function openTrack(){
   $("betScreen").classList.add("hidden"); $("raceScreen").classList.remove("hidden");
   window.scrollTo(0,0);
   resize();
-  var field = S.field;
   G = { phase:"gate", gateT:3.4, camX:-20, viewM:30, shake:0, slow:1, freeze:0, particles:[], labels:[], commT:0, lastLeader:-1,
         leadChangeT:0, said:{}, photo:false, surgeIds:{}, clock:0, lastBeat:0, finished:false };
-  R = new Race(field, (Math.random()*1e9)>>>0, onRaceEvent);
-  R.h.forEach(function(h){ h.phase = Math.random()*6.28; });
   // minimap dots
   var mm=$("minimap"); mm.querySelectorAll(".mm-dot,.mm-marker").forEach(function(d){ d.remove(); });
   [0.25,0.5,0.75].forEach(function(f){ var m=document.createElement("div"); m.className="mm-marker"; m.style.left="calc(14px + (100% - 36px)*"+f+")"; mm.appendChild(m); });
-  field.forEach(function(h,i){ var d=document.createElement("div"); d.className="mm-dot"; d.id="mm"+i; d.style.background=CLOTH[i].bg; d.style.color=CLOTH[i].fg; d.textContent=h.num; mm.appendChild(d); });
-  say("The horses are in the gates…");
+  S.field.forEach(function(h,i){ var d=document.createElement("div"); d.className="mm-dot"; d.id="mm"+i; d.style.background=CLOTH[i].bg; d.style.color=CLOTH[i].fg; d.textContent=h.num; mm.appendChild(d); });
   $("order").innerHTML="";
+}
+function startRace(){
+  openTrack();
+  R = new Race(S.field, (Math.random()*1e9)>>>0, onRaceEvent);
+  R.h.forEach(function(h){ h.phase = Math.random()*6.28; });
+  Live.reset();
+  say("The horses are in the gates…");
   bugle();
   startCrowd(); setCrowd(0.02);
   lastTs = performance.now(); acc = 0;
@@ -3015,10 +3037,15 @@ $("quitBtn").onclick = quitRace;
 
 function nm(h){ return "#"+(h.i+1)+" "+S.field[h.i].name; }
 function say(txt, hot){
+  Live.said(txt, hot);
   var c=$("comm"); c.textContent=txt; c.classList.remove("hot"); if(hot){ void c.offsetWidth; c.classList.add("hot"); }
   G && (G.commT = 0);
 }
+function label(i, text, col){ G.labels.push({i:i, text:text, t:0, col:col}); Live.ev(["label",i,text,col]); }
+function shake(v){ G.shake = v; Live.ev(["shake",v]); }
+function flash(){ var f=$("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); Live.ev(["flash"]); }
 function banner(txt, ms, color){
+  Live.ev(["banner",txt,ms,color]);
   var b=$("banner"); b.textContent=txt; b.style.textShadow = "0 4px 0 "+(color||"#b33")+", 0 0 30px rgba(0,0,0,.6)";
   b.classList.remove("hidden","pop"); void b.offsetWidth; b.classList.add("pop");
   clearTimeout(banner._t); banner._t = setTimeout(function(){ b.classList.add("hidden"); }, ms||1200);
@@ -3026,19 +3053,19 @@ function banner(txt, ms, color){
 function onRaceEvent(type, d){
   if(!G) return;
   if(type==="surge"){
-    G.surgeIds[d.h.i]=1; G.shake = 0.5;
+    G.surgeIds[d.h.i]=1; shake(0.5);
     var lens = Math.max(1, Math.round(d.gap/LENGTH_M));
     say("⚡ "+nm(d.h)+" is FLYING from "+ordinal(d.from)+", "+lens+" length"+(lens>1?"s":"")+" back!", true);
-    G.labels.push({i:d.h.i, text:"⚡ SURGE!", t:0, col:"#ffd166"});
+    label(d.h.i, "⚡ SURGE!", "#ffd166");
     setCrowd(0.12); tone(660,0,0.12,"sawtooth",0.05); tone(990,0.1,0.18,"sawtooth",0.05);
   } else if(type==="fade"){
     say("😰 "+nm(d.h)+" is starting to tire!", true);
-    G.labels.push({i:d.h.i, text:"💦 tiring", t:0, col:"#9fdcff"});
+    label(d.h.i, "💦 tiring", "#9fdcff");
   } else if(type==="stumble"){
     say("😱 "+nm(d.h)+" stumbles! Can they recover?", true);
-    G.labels.push({i:d.h.i, text:"stumble!", t:0, col:"#ff9b9b"}); G.shake=0.3;
+    label(d.h.i, "stumble!", "#ff9b9b"); shake(0.3);
   } else if(type==="break"){
-    if(!G.said["brk"+d.h.i]){ G.said["brk"+d.h.i]=1; G.labels.push({i:d.h.i, text:"slow start", t:0, col:"#ff9b9b"}); G.breakMsg = d.h; }
+    if(!G.said["brk"+d.h.i]){ G.said["brk"+d.h.i]=1; label(d.h.i, "slow start", "#ff9b9b"); G.breakMsg = d.h; }
   }
 }
 function ordinal(n){ return n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:n%10]||"th"); }
@@ -3056,7 +3083,7 @@ function frame(ts){
     G.gateT -= dt;
     var now = Math.ceil(G.gateT);
     if(now!==before && now>0 && now<=3){ banner(String(now), 800, "#333"); tone(660,0,0.12,"square",0.06); }
-    if(G.gateT<=0){ G.phase="running"; banner("GO!", 900, "#1a7a3a"); bell(); $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go"); say("🔔 And they're off!"); setCrowd(0.06); }
+    if(G.gateT<=0){ G.phase="running"; banner("GO!", 900, "#1a7a3a"); bell(); flash(); say("🔔 And they're off!"); setCrowd(0.06); }
   } else if(G.phase==="running" || G.phase==="post"){
     if(G.freeze>0){ G.freeze-=dt; }
     else{
@@ -3085,11 +3112,88 @@ function frame(ts){
     }
     commentary(dt);
   }
+  Live.send(ts);
   updateParticles(dt);
   draw(dt);
   updateHud();
   requestAnimationFrame(frame);
 }
+
+/* ---------- The same race on every phone ----------
+   The big screen runs the race and sends about 15 frames a second. Phones only draw them, a moment
+   behind so the movement between two frames stays smooth. The sound stays on the big screen. */
+var Live = (function(){
+  var EVERY = 66, DELAY = 200;                       // ms
+  var evs = [], sent = 0, talk = [0,"",0];           // big screen
+  var buf = [], off = null, race = null, raf = 0, last = 0, talkSeen = 0;   // phone
+
+  // ----- big screen -----
+  function reset(){ evs = []; sent = 0; }
+  function ev(e){ if(!IS_JOIN) evs.push(e); }
+  function said(txt, hot){ if(!IS_JOIN) talk = [talk[0]+1, txt, hot?1:0]; }
+  function send(ts){
+    if(IS_JOIN || ts - sent < EVERY) return;
+    sent = ts;
+    Net.cast({ r:Bets._state.raceId, ts:Math.round(ts), ph:G.phase, sl:+G.slow.toFixed(2), fz:G.freeze>0?1:0, su:Object.keys(G.surgeIds), c:talk, ev:evs,
+      h:R.h.map(function(h){ return [+(h.rpos!=null?h.rpos:h.pos).toFixed(2), +h.v.toFixed(1), h.finishT]; }) });
+    evs = [];
+  }
+
+  // ----- phone -----
+  function got(d){
+    if(!Array.isArray(d.h) || d.h.length !== 6) return;
+    var now = performance.now(), prev = buf[buf.length-1];
+    if(prev && (prev.r !== d.r || d.ts <= prev.ts)){ buf = []; off = null; }   // a new race, or the big screen reloaded
+    var o = now - d.ts;
+    off = off === null || o < off ? o : off + (o-off)*0.01;                     // follow the quickest deliveries
+    buf.push(d); if(buf.length > 60) buf.shift();
+    Join.live();
+  }
+  function has(raceId){ return buf.length > 0 && buf[buf.length-1].r === raceId; }
+  function show(raceId, horses){
+    if(race === raceId) return;
+    race = raceId; talkSeen = 0;
+    S.field = horses.map(function(h,i){ return { num:i+1, name:String(h.name), coat:COATS[h.coat] || COATS[i] }; });
+    openTrack();
+    R = { h:S.field.map(function(h,i){ return { i:i, pos:0, v:0, finishT:null, phase:Math.random()*6.28 }; }), finishOrder:[],
+      ranked:Race.prototype.ranked };
+    last = performance.now(); if(!raf) raf = requestAnimationFrame(play);
+  }
+  function hide(){ race = null; G = null; R = null; buf = []; off = null; $("raceScreen").classList.add("hidden"); }
+  function run(e){
+    if(e[0]==="banner") banner(String(e[1]), e[2], e[3]);
+    else if(e[0]==="label" && R.h[e[1]]) label(e[1], String(e[2]), e[3]);
+    else if(e[0]==="shake") shake(+e[1]||0);
+    else if(e[0]==="flash") flash();
+  }
+  function play(ts){
+    raf = 0; if(race === null) return;
+    var dt = clamp((ts-last)/1000, 0, 0.1); last = ts; G.clock += dt;
+    var at = ts - off - DELAY, a, b;
+    while(buf.length > 1 && buf[1].ts <= at){ buf.shift(); once(buf[0]); }
+    a = buf[0]; b = buf[1];
+    if(a && a.r === race){
+      once(a);
+      var k = b ? clamp((at-a.ts)/(b.ts-a.ts), 0, 1) : 0;
+      G.phase = a.ph; G.slow = a.sl; G.freeze = a.fz; G.surgeIds = {}; a.su.forEach(function(i){ G.surgeIds[i] = 1; });
+      R.h.forEach(function(h,i){
+        var p = a.h[i], q = b ? b.h[i] : p;
+        h.pos = p[0] + (q[0]-p[0])*k; h.v = p[1]; h.finishT = p[2];
+        if(G.phase !== "gate" && !a.fz && (b || buf.length > 1)) h.phase += h.v*dt*G.slow*0.21;
+      });
+      R.finishOrder = R.h.filter(function(h){ return h.finishT !== null; }).sort(function(x,y){ return x.finishT-y.finishT; });
+    }
+    updateParticles(dt); draw(dt); updateHud();
+    raf = requestAnimationFrame(play);
+  }
+  function once(d){
+    if(d.seen) return; d.seen = 1;
+    if(d.c[0] !== talkSeen){ talkSeen = d.c[0]; say(String(d.c[1]), !!d.c[2]); }
+    d.ev.forEach(run);
+  }
+  if(IS_JOIN) Net.onLive(got);
+  return { reset:reset, ev:ev, said:said, send:send, has:has, show:show, hide:hide };
+})();
 
 function onFirstFinish(){
   var w = R.finishOrder[0];
@@ -3099,7 +3203,7 @@ function onFirstFinish(){
   G.winGap = gap;
   if(gap < 0.6){
     G.photo = true; G.freeze = 1.3; banner("📸 PHOTO!", 1300, "#2563eb");
-    $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
+    flash();
     say("📸 PHOTO FINISH! Too close to call between #"+(w.i+1)+" and #"+(second.i+1)+"!", true);
     tone(1800,0,0.08,"square",0.06);
   } else {
@@ -3116,7 +3220,7 @@ function commentary(dt){
   // lead changes
   G.leadChangeT -= dt;
   if(ld.i!==G.lastLeader){
-    if(G.lastLeader>=0 && G.leadChangeT<=0 && p>0.12 && G.commT>1.2){ say((p>0.8?"🔥 ":"")+nm(ld)+" takes the lead!", p>0.8); G.leadChangeT=2.2; if(p>0.8){ G.labels.push({i:ld.i,text:"LEAD!",t:0,col:"#fff"}); } }
+    if(G.lastLeader>=0 && G.leadChangeT<=0 && p>0.12 && G.commT>1.2){ say((p>0.8?"🔥 ":"")+nm(ld)+" takes the lead!", p>0.8); G.leadChangeT=2.2; if(p>0.8){ label(ld.i, "LEAD!", "#fff"); } }
     G.lastLeader=ld.i;
   }
   var marks=[[0.25,"q1"],[0.5,"half"],[0.8,"final"]];
@@ -3455,7 +3559,7 @@ function confetti(n){
 /* ============================================================
    BETS: players scan a QR, enter a name, pick a horse.
    Shared state lives in the artifact's db:
-     race/current  {raceId, status:"open"|"closed"|"done", horses:[{num,name,style,recentForm}], winner}
+     race/current  {raceId, status:"open"|"closed"|"done", horses:[{num,name,style,recentForm,coat}], winner}
      bets/<id>     {raceId, name, num, at}   (players write bets/<their user id>,
                                              the host writes bets/h-<random> for people without a phone)
    Without db (offline / signed out) the host screen keeps bets locally.
@@ -3526,7 +3630,7 @@ var Bets = (function(){
     if(!keep || !N.raceId){ N.raceId = rid(); N.local = []; }
     N.status = "open";
     writeRace({ raceId:N.raceId, status:"open", winner:null, at:Date.now(),
-      horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style, recentForm:h.recentForm}; }) });
+      horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style, recentForm:h.recentForm, coat:COATS.indexOf(h.coat)}; }) });
     pruneStale();
     robots();
     render();
@@ -3594,7 +3698,7 @@ var Bets = (function(){
           // carry over anything added offline before db arrived
           var pending = N.local.splice(0);
           writeRace({ raceId:N.raceId, status:N.status||"open", winner:null, at:Date.now(),
-            horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style, recentForm:h.recentForm}; }) });
+            horses:S.field.map(function(h){ return {num:h.num, name:h.name, style:h.style, recentForm:h.recentForm, coat:COATS.indexOf(h.coat)}; }) });
           pending.forEach(function(b){ var id="h-"+rid(); queue(function(){ return db.doc("bets/"+id).set({raceId:b.raceId,name:b.name,num:b.num,at:b.at}); }); });
           N.unsub = db.collection("bets").onSnapshot(function(s){
             N.docs = s.docs.map(function(d){ var x = d.data(); return { id:d.id, raceId:x.raceId, name:cleanName(x.name), num:+x.num, at:+x.at||0 }; })
@@ -3640,9 +3744,17 @@ var Join = (function(){
   // the pick buttons already show the horses; the other screens list them below until the race is over
   function render(){
     renderState();
+    track();
+    $("jTitle").textContent = !J.race || J.race.status === "open" ? "Place your bet" : "Your bet";
     var r = J.race, show = r && r.status !== "done" && $("jForm").classList.contains("hidden");
     if(show) $("jFieldList").innerHTML = r.horses.map(function(h){ return '<div class="horse-row">'+clothHTML(+h.num)+horseInfo(h)+'</div>'; }).join("");
     $("jField").classList.toggle("hidden", !show);
+  }
+  // the race itself, above the bet, as soon as the big screen sends it
+  function track(){
+    var r = J.race;
+    if(r && r.status === "closed" && r.horses.length === 6 && Live.has(r.raceId)) Live.show(r.raceId, r.horses);
+    else Live.hide();
   }
   function renderState(){
     var r = J.race, m = mine();
@@ -3652,7 +3764,7 @@ var Join = (function(){
       if(m && !J.editing){
         $("jWait").classList.add("hidden"); $("jForm").classList.add("hidden");
         $("jMine").innerHTML = '<div class="jmsg">You\'re in, '+esc(m.name)+'!</div><div class="mybet">'+clothHTML(m.num)+esc(horseName(m.num))+'</div>'+
-          '<p class="hint">Watch the big screen. Betting closes when the race starts.</p><button class="big-btn" id="jChange" type="button" style="margin-top:12px">Change my bet</button>' + RENAME;
+          '<p class="hint">The race will show here and on the big screen. Betting closes when it starts.</p><button class="big-btn" id="jChange" type="button" style="margin-top:12px">Change my bet</button>' + RENAME;
         $("jMine").classList.remove("hidden");
         $("jChange").onclick = function(){ J.editing = true; J.pick = m.num; render(); };
         return;
@@ -3666,7 +3778,7 @@ var Join = (function(){
       return;
     }
     if(r.status === "closed"){
-      wait('<span class="big">🏇</span>They\'re off! Bets are closed.' + (m ? '<div class="mybet">'+clothHTML(m.num)+esc(horseName(m.num))+'</div>Go, go, go!' + RENAME : '<br>Watch the big screen.'));
+      wait('<span class="big">🏇</span>They\'re off! Bets are closed.' + (m ? '<div class="mybet">'+clothHTML(m.num)+esc(horseName(m.num))+'</div>Go, go, go!' + RENAME : '<br>You can bet on the next race.'));
       return;
     }
     if(r.status === "done"){
@@ -3703,6 +3815,7 @@ var Join = (function(){
 
   function start(){
     $("betScreen").classList.add("hidden"); $("raceScreen").classList.add("hidden"); $("joinScreen").classList.remove("hidden");
+    $("joinScreen").before($("raceScreen")); $("raceScreen").classList.add("on-phone"); $("quitBtn").classList.add("hidden");
     $("soundBtn").classList.add("hidden"); $("gamesLink").classList.add("hidden");
     try{ $("jName").value = localStorage.getItem(NAME_KEY) || ""; }catch(e){}
     $("jPicks").addEventListener("click", function(e){
@@ -3741,7 +3854,7 @@ var Join = (function(){
     if($("jForm").classList.contains("hidden")) return "full";
     return !cleanName($("jName").value) ? "name" : !J.pick ? "pick" : "send";
   }
-  return { start:start, step:step };
+  return { start:start, step:step, live:function(){ if(J.race && $("raceScreen").classList.contains("hidden")) track(); } };
 })();
 
 /* ---------------- Tutorial mode ----------------
@@ -3755,8 +3868,8 @@ var Tut = (function(){
     send:   {t:"Happy with it?", b:"Press <b>Place bet</b>. You can still tap another horse first.", p:"#jSubmit"},
     placed: {t:"Your bet is in", b:"Remember your number and colour. You can press <b>Change my bet</b> until the race starts.", p:"#jChange"},
     full:   {t:"Betting is full", b:"20 players have already bet. Watch this race and join the next one."},
-    closed: {t:"Look at the big screen", b:"Find the horse with your number and cheer. Anything can happen in the last 300 metres."},
-    "closed-nobet": {t:"This race has started", b:"Watch the big screen. You can bet on the next race from this page."},
+    closed: {t:"Watch the race", b:"It runs here and on the big screen. Find the horse with your number and cheer. Anything can happen in the last 300 metres."},
+    "closed-nobet": {t:"This race has started", b:"Watch it here or on the big screen. You can bet on the next race from this page."},
     done:   {t:"The race is over", b:"This page shows if you picked the winner. Stay here, the next race opens by itself."}
   };
   PHONE["done-nobet"] = PHONE.done;
