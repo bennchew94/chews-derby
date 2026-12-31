@@ -11,10 +11,11 @@ if(/^#join/.test(location.hash)) location.replace("derby/" + location.hash);</sc
   @font-face{ font-family:"Cinzel"; src:url(shared/fonts/cinzel.woff2) format("woff2"); font-weight:400 900; font-display:swap; }
   @font-face{ font-family:"Lilita One"; src:url(shared/fonts/lilita-one.woff2) format("woff2"); font-display:swap; }
   @font-face{ font-family:"Yeseva One"; src:url(shared/fonts/yeseva-one.woff2) format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Shrikhand"; src:url(shared/fonts/shrikhand.woff2) format("woff2"); font-display:swap; }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html{background:#23304f;} body{margin:0; min-height:100vh; min-height:100dvh; color:#fff; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     background:radial-gradient(110% 70% at 50% 0%, #46598f 0%, #2d3b66 45%, #1c2644 100%);}
-  main{max-width:1320px; min-height:100vh; min-height:100dvh; margin:0 auto; display:flex; flex-direction:column; justify-content:center;
+  main{max-width:1480px; min-height:100vh; min-height:100dvh; margin:0 auto; display:flex; flex-direction:column; justify-content:center;
     padding:calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));}
   h1{margin:0 0 14px; font-size:clamp(26px,4vw,46px); letter-spacing:-.3px;}
   .games{display:grid; gap:12px;}
@@ -27,9 +28,10 @@ if(/^#join/.test(location.hash)) location.replace("derby/" + location.hash);</sc
   .avalon{--paper:#ecdcb4; --ink:#2c1d14; --tag:#8c1c2b;} .avalon b{font-family:"Cinzel",Georgia,serif; font-weight:700;}
   .island{--paper:#fff6df; --ink:#16323b; --tag:#0c6f80;} .island b{font-family:"Lilita One","Arial Rounded MT Bold",sans-serif; font-size:24px;}
   .shophouse{--paper:#e2f4ea; --ink:#1d2a2a; --tag:#b02a52;} .shophouse b{font-family:"Yeseva One",Georgia,serif;}
+  .liardice{--paper:#ffe9b8; --ink:#2b1608; --tag:#b8142a;} .liardice b{font-family:"Shrikhand",Georgia,serif;}
   @media (hover:hover){ .game:hover{transform:translateY(-5px); box-shadow:0 12px 22px rgba(0,0,0,.35);} }
   @media (min-width:760px){ main{padding-left:28px; padding-right:28px;} h1{margin-bottom:24px;} .games{grid-template-columns:repeat(2,1fr); gap:20px;} }
-  @media (min-width:1080px){ .games{grid-template-columns:repeat(4,1fr);} .game{grid-template-columns:none; grid-template-rows:auto 1fr;} .game img{height:auto; aspect-ratio:1/1;} .txt{padding:18px 18px 22px; align-self:start;} .game b{font-size:26px;} .island b{font-size:29px;} .game span{font-size:17px;} .game small{font-size:16px;} }
+  @media (min-width:1080px){ .games{grid-template-columns:repeat(5,1fr);} .game{grid-template-columns:none; grid-template-rows:auto 1fr;} .game img{height:auto; aspect-ratio:1/1;} .txt{padding:18px 18px 22px; align-self:start;} .game b{font-size:26px;} .island b{font-size:29px;} .game span{font-size:17px;} .game small{font-size:16px;} }
 </style>
 </head>
 <body>
@@ -40,6 +42,7 @@ if(/^#join/.test(location.hash)) location.replace("derby/" + location.hash);</sc
     <a class="game avalon" href="avalon/"><img src="shared/covers/avalon.svg" alt="" width="400" height="300"><div class="txt"><b>Chew's Avalon</b><span>Secret roles. Find out who is evil.</span><small>5 to 10 players</small></div></a>
     <a class="game island" href="island/"><img src="shared/covers/island.svg" alt="" width="400" height="300"><div class="txt"><b>Chew's Island</b><span>Roll, trade and build the island.</span><small>2 to 6 players</small></div></a>
     <a class="game shophouse" href="shophouse/"><img src="shared/covers/shophouse.svg" alt="" width="400" height="300"><div class="txt"><b>Chew's Shophouse</b><span>Collect tiles and lay the best floor.</span><small>2 to 6 players</small></div></a>
+    <a class="game liardice" href="liardice/"><img src="shared/covers/liardice.svg" alt="" width="400" height="300"><div class="txt"><b>Chew's Liar Dice</b><span>Bluff about your dice. Catch the liars.</span><small>2 to 10 players</small></div></a>
   </div>
 </main>
 </body>
