@@ -1,16 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-game="chewsAvalon">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chew's Avalon</title>
+<link rel="stylesheet" href="../shared/base.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <header>
     <h1>🛡️ Chew's <span>Avalon</span></h1>
-    <a class="switch" id="switch" href="../">🏇 Derby</a>
+    <button class="switch" data-help>How to play</button>
+    <a class="switch" id="switch" href="../">Games</a>
     <button class="switch hidden" id="endBtn">End game</button>
   </header>
   <p class="net hidden" id="net" role="status"></p>
@@ -23,11 +25,48 @@
     <div id="more"></div>
   </main>
 </div>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><h2 id="helpTitle">How to play Avalon</h2><button class="switch" data-help-close>Close</button></div>
+  <div class="body">
+    <h3>The goal</h3>
+    <p>Everyone is secretly good or evil. Good wants three quests to succeed. Evil wants three quests to fail, without being caught.</p>
+    <h3>Getting started</h3>
+    <p>Scan the code on the host screen and type your name. When the game starts, hold the card on your phone to see your secret role. Let go and it hides again.</p>
+    <h3>Each round</h3>
+    <ol>
+      <li><b>Pick a team.</b> The leader chooses who goes on the quest. The number needed is shown on each quest.</li>
+      <li><b>Vote.</b> Talk about it, then everyone votes Yes or No. More than half must say Yes. If not, the next player leads and picks again.</li>
+      <li><b>Go on the quest.</b> Each team member secretly plays Success or Fail. Good players can only play Success. Evil players may play either.</li>
+      <li><b>See the result.</b> One Fail is enough to fail the quest. With 7 or more players, quest 4 needs two Fails.</li>
+    </ol>
+    <p>Careful: if five teams in a row are rejected, evil wins straight away.</p>
+    <h3>The ending</h3>
+    <p>If three quests fail, evil wins. If three succeed, the Assassin gets one guess at who Merlin is. A right guess steals the win for evil.</p>
+    <h3>The roles</h3>
+    <table>
+      <tr><td>🧙 Merlin</td><td>Good. Knows who is evil, but must hint without being noticed.</td></tr>
+      <tr><td>🛡️ Percival</td><td>Good. Knows who Merlin is, but Morgana looks the same to him.</td></tr>
+      <tr><td>⚔️ Servant</td><td>Good. Knows nothing extra, so watch how people vote.</td></tr>
+      <tr><td>🗡️ Assassin</td><td>Evil. Makes the final guess at Merlin.</td></tr>
+      <tr><td>🔮 Morgana</td><td>Evil. Pretends to be Merlin to fool Percival.</td></tr>
+      <tr><td>👑 Mordred</td><td>Evil. Merlin can't see him.</td></tr>
+      <tr><td>🌫️ Oberon</td><td>Evil. He and the other evil players don't know each other.</td></tr>
+      <tr><td>👹 Minion</td><td>Evil. Knows the other evil players.</td></tr>
+    </table>
+    <h3>Tips for the first game</h3>
+    <ul>
+      <li>You can say anything you like about your role, true or not. Just never show your phone.</li>
+      <li>Watch who votes Yes for a team that later fails.</li>
+      <li>Merlin should help quietly. Being right too often gives you away.</li>
+    </ul>
+  </div>
+</dialog>
 <div id="toast" role="alert"></div>
-<script src="vendor/peerjs.min.js"></script>
-<script src="vendor/qrcode.js"></script>
+<script src="../shared/vendor/peerjs.min.js"></script>
+<script src="../shared/vendor/qrcode.js"></script>
 <script src="rules.js"></script>
-<script src="net.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/help.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

@@ -1,8 +1,9 @@
 /* Phones connect straight to the host screen over PeerJS (WebRTC), as in Chew's Derby.
-   The host screen runs the game; each phone is only sent its own view of it. */
+   The host screen runs the game; each phone is only sent its own view of it.
+   Each game names itself with <html data-game="...">, so games never share a join code. */
 var Net = (function(){
   "use strict";
-  var PING = 3000, DEAD = 10000;
+  var PING = 3000, DEAD = 10000, GAME = document.documentElement.dataset.game;
   function stored(key, make){
     var v = null; try{ v = localStorage.getItem(key); }catch(e){}
     if(!v){ v = make(); try{ localStorage.setItem(key, v); }catch(e){} }
@@ -11,7 +12,7 @@ var Net = (function(){
   function token(n){ return Array.from(crypto.getRandomValues(new Uint8Array(n)), function(b){ return (b % 36).toString(36); }).join(""); }
 
   var isJoin = /^#join/.test(location.hash);
-  var hostId = isJoin ? (location.hash.match(/^#join=([A-Za-z0-9_-]{6,64})/) || [])[1] : stored("chewsAvalon.hostId", function(){ return "chewsavalon-" + token(12); });
+  var hostId = isJoin ? (location.hash.match(/^#join=([A-Za-z0-9_-]{6,64})/) || [])[1] : stored(GAME + ".hostId", function(){ return GAME.toLowerCase() + "-" + token(12); });
   var joinUrl = location.href.split("#")[0] + "#join=" + hostId;
   function opts(){ return window.__peerOpts || {}; }
 
@@ -57,7 +58,7 @@ var Net = (function(){
 
   // cb: status(online), view(v), error(msg)
   function startPhone(cb){
-    var uid = stored("chewsAvalon.uid", function(){ return "p" + token(20); });
+    var uid = stored(GAME + ".uid", function(){ return "p" + token(20); });
     var peer = null, conn = null, heard = 0, tries = 0, timer = null;
     function connect(){
       clearTimeout(timer); timer = null;
