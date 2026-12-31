@@ -5,7 +5,8 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 function setup(n, opts){
   const s = R.create(); Object.assign(s.opts, opts || {});
   for(let i = 0; i < n; i++) assert.equal(R.act(s, "p" + i, {do:"join", name:"P" + i}), null);
-  assert.equal(R.host(s, {do:"start"}), null);
+  if(n < 5) assert(R.host(s, {do:"start"}));                             // small games need the test start
+  assert.equal(R.host(s, {do:"start", test:n < 5}), null);
   return s;
 }
 const act = (s, i, a) => R.act(s, "p" + i, Object.assign({step:s.step}, a));
@@ -25,8 +26,8 @@ function checkKnowledge(s){
 }
 
 const seen = {};
-for(let g = 0; g < 6000; g++){
-  const n = 5 + g % 6, opts = {};
+for(let g = 0; g < 9000; g++){
+  const n = 2 + g % 9, opts = {};
   ["percival","morgana","mordred","oberon"].forEach(r => { if(Math.random() < .5) opts[r] = Math.random() < .5; });
   const s = setup(n, opts), pYes = pick([.3, .6, .9]), pFail = pick([.1, .5, 1]);
   assert.equal(s.roles.length, n);
@@ -38,6 +39,7 @@ for(let g = 0; g < 6000; g++){
     assert(guard++ < 200);
     const all = s.players.map((p, i) => i);
     if(s.phase === "team"){
+      if(n < 5) assert(R.TEAM[n].every(x => x <= n));
       const other = (s.leader + 1) % n;
       assert(act(s, other, {do:"pick", i:0}));
       assert(act(s, s.leader, {do:"propose"}));
@@ -51,7 +53,7 @@ for(let g = 0; g < 6000; g++){
       checkKnowledge(s);
     } else if(s.phase === "quest"){
       const step = s.step, q = s.quest; let fails = 0;
-      const out = all.find(i => !s.team.includes(i)); assert(act(s, out, {do:"card", ok:true}));
+      const out = all.find(i => !s.team.includes(i)); if(out !== undefined) assert(act(s, out, {do:"card", ok:true}));
       s.team.slice().forEach(i => {
         if(!evil(s, i)) assert(R.act(s, "p" + i, {do:"card", ok:false, step}));
         const ok = !(evil(s, i) && Math.random() < pFail); if(!ok) fails++;
@@ -78,6 +80,7 @@ assert.equal(Object.keys(seen).length, 4, "every ending should come up");
 const s = R.create(); for(let i = 0; i < 10; i++) R.act(s, "p" + i, {do:"join", name:"P" + i});
 assert(R.act(s, "px", {do:"join", name:"late"})); assert(R.act(s, "p1", {do:"join", name:"p2"}));
 const few = R.create(); for(let i = 0; i < 4; i++) R.act(few, "p" + i, {do:"join", name:"P" + i}); assert(R.host(few, {do:"start"}));
+const one = R.create(); R.act(one, "p0", {do:"join", name:"P0"}); assert(R.host(one, {do:"start", test:true}));
 // getting a seat back needs the host
 const c = setup(5); const role = c.roles[2];
 assert.equal(R.act(c, "pnew", {do:"claim", i:2}), null); assert.equal(R.view(c, "pnew").me, null);

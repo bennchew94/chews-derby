@@ -64,7 +64,8 @@
       put("top", '<div class="card lobby"><div class="qr">' + sheet + '</div><div class="side"><h3>Scan to join</h3>' +
         '<p class="hint" style="margin:0">' + v.min + ' to ' + v.max + ' players, one phone each. Your role stays secret on your phone. Keep this screen open during the game.</p>' +
         '<div class="btns">' + btn("share", "Share link", "small-btn") + '</div></div></div>');
-      put("action", btn("start", need > 0 ? "Need " + need + " more player" + (need > 1 ? "s" : "") : "Start game", "big-btn", need > 0 ? "disabled" : ""));
+      put("action", btn("start", need > 0 ? "Need " + need + " more player" + (need > 1 ? "s" : "") : "Start game", "big-btn", need > 0 ? "disabled" : "") +
+        (need > 0 && n >= v.testMin ? '<p style="text-align:center; margin:0 0 6px">' + btn("test", "Start a test game with " + n + " players", "link-btn") + '</p>' : ""));
       put("role", "");
       var room = Rules.EVIL[Math.max(v.min, n)];
       put("more", '<div class="card"><h2>Roles <span class="sub">' + (Math.max(v.min, n) - room) + ' good, ' + room + ' evil</span></h2><div class="toggles">' +
@@ -105,7 +106,7 @@
     var last = v.rejects === v.maxRejects - 1;
     switch(v.phase){
       case "night": t = "Check your secret role"; sub = "Waiting for " + left + " player" + (left > 1 ? "s" : "") + "."; break;
-      case "team": t = name(v.leader) + " is choosing " + v.sizes[v.quest] + " players"; sub = last ? "Last chance: if this team is rejected, evil wins." : "Talk it over. Everyone votes on the team next."; break;
+      case "team": t = name(v.leader) + " is choosing " + v.sizes[v.quest] + " player" + (v.sizes[v.quest] > 1 ? "s" : ""); sub = last ? "Last chance: if this team is rejected, evil wins." : "Talk it over. Everyone votes on the team next."; break;
       case "vote": t = "Vote on the team: " + names(v.team); sub = (last ? "If this team is rejected, evil wins. " : "") + "Waiting for " + left + " vote" + (left > 1 ? "s" : "") + "."; break;
       case "voted": t = v.lastVote.ok ? "Team approved, " + v.lastVote.yes + " to " + v.lastVote.no : "Team rejected, " + v.lastVote.no + " to " + v.lastVote.yes;
         sub = v.lastVote.ok ? names(v.team) + " go on the quest." : v.rejects >= v.maxRejects ? "That is five in a row." : "The next player leads."; break;
@@ -155,7 +156,7 @@
           (isHost ? '<p style="text-align:center; margin:0">' + btn("next", "Start without waiting", "link-btn") + '</p>' : "");
       case "team":
         if(me.i !== v.leader) return "";
-        return '<div class="card"><p class="ask">You lead. Pick ' + size + ' players</p>' + pickList(v, v.players.map(function(p, i){ return i; }), "pick", function(i){ return v.team.indexOf(i) >= 0; }) +
+        return '<div class="card"><p class="ask">You lead. Pick ' + size + ' player' + (size > 1 ? 's' : '') + '</p>' + pickList(v, v.players.map(function(p, i){ return i; }), "pick", function(i){ return v.team.indexOf(i) >= 0; }) +
           btn("propose", v.team.length < size ? v.team.length + " of " + size + " picked" : "Call the vote", "big-btn", v.team.length === size ? "" : "disabled") + '</div>';
       case "vote":
         return '<div class="card"><p class="ask">Send ' + names(v.team) + '?</p><div class="choices" style="margin:0">' +
@@ -196,6 +197,7 @@
     switch(b.dataset.act){
       case "share": share(); break;
       case "start": control({ do:"start" }); break;
+      case "test": control({ do:"start", test:true }); break;
       case "role": control({ do:"role", role:b.dataset.role }); break;
       case "remove": control({ do:"remove", i:i }); break;
       case "lobby": control({ do:"lobby" }); break;
