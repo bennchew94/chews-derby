@@ -35,8 +35,10 @@ var Rules = (function(){
     roll(s);
     return null;
   }
+  function shake(){ var h = []; for(var i=0;i<DICE;i++) h.push(1 + rnd(6)); return h.sort(); }
   function roll(s){
-    s.hands = s.left.map(function(n){ var h = []; if(n) for(var i=0;i<DICE;i++) h.push(1 + rnd(6)); return h.sort(); });
+    s.prev = s.round > 0 ? s.hands : null; s.rerolled = [];
+    s.hands = s.left.map(function(n){ return n ? shake() : []; });
     s.total = sum(s.hands.map(function(h){ return h.length; })); s.bid = null; s.log = []; s.report = null; s.round++;
     go(s, "bid");
   }
@@ -54,6 +56,19 @@ var Rules = (function(){
     if(!beats(a.n, a.f, s.bid)) return "Bid higher than " + say(s.bid.n, s.bid.f) + ".";
     s.bid = { p:me, n:a.n, f:a.f }; s.log.push(s.bid);
     s.turn = after(s, me); s.step++;
+    return null;
+  }
+  // A player may shake again, once a round and before their first bid, if all their dice are the same
+  // ("same") or they got exactly the dice they had last round ("repeat").
+  function canReroll(s, me){
+    var h = s.hands[me], old = s.prev && s.prev[me];
+    if(s.phase !== "bid" || !h.length || (s.rerolled || []).indexOf(me) >= 0 || s.log.some(function(b){ return b.p === me; })) return null;
+    return h.every(function(d){ return d === h[0]; }) ? "same" : old && old.join() === h.join() ? "repeat" : null;
+  }
+  // It leaves s.step alone, so it never disturbs the player who is busy bidding.
+  function reroll(s, me){
+    if(!canReroll(s, me)) return "You can't reshuffle these dice.";
+    s.hands[me] = shake(); s.rerolled = (s.rerolled || []).concat(me);
     return null;
   }
   function liar(s, me){
@@ -101,6 +116,7 @@ var Rules = (function(){
     if(me < 0) return "You are not in this game.";
     if(a.step !== s.step) return "The game has moved on.";
     if(a.do === "next") return next(s);
+    if(a.do === "reroll") return reroll(s, me);
     if(s.phase !== "bid" || a.do !== "bid" && a.do !== "liar") return "You can't do that right now.";
     if(me !== s.turn) return "It's " + s.players[s.turn].name + "'s turn.";
     return a.do === "bid" ? bid(s, me, a) : liar(s, me);
@@ -173,7 +189,8 @@ var Rules = (function(){
     };
     if(lobby) return v;
     v.round = s.round; v.turn = s.turn; v.total = s.total; v.bid = s.bid; v.log = s.log; v.out = s.out;
-    if(me >= 0) v.me.dice = s.hands[me];
+    v.rerolled = s.rerolled || [];                     // everyone is told who reshuffled, but not why
+    if(me >= 0){ v.me.dice = s.hands[me]; v.me.reroll = canReroll(s, me); }
     else if(uid != null) v.claimed = s.claims.some(function(c){ return c.uid === uid; });
     if(s.phase !== "bid"){ v.hands = s.hands; v.report = s.report; v.winner = s.winner; }
     return v;

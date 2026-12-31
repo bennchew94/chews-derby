@@ -38,6 +38,19 @@ for(const [n, loser] of [[3, 1], [2, 1], [4, 0]]){
   act(s, 1, {do:"next"}); assert.equal(s.turn, 1); act(s, 1, {do:"bid", n:1, f:3}); assert.equal(s.turn, 2);
   act(s, 2, {do:"bid", n:1, f:4}); assert.equal(s.turn, 1, "the player who is out is skipped");
 }
+// Reshuffling: only with five the same or last round's dice, once a round, before your first bid, and on anyone's turn.
+{
+  const s = setup(3), again = i => act(s, i, {do:"reroll"}), can = i => R.view(s, s.players[i].uid).me.reroll;
+  deal(s, [[1, 2, 3, 4, 5], [4, 4, 4, 4, 4], [2, 2, 3, 3, 6]]);
+  assert(again(0)); assert.deepEqual([0, 1, 2].map(can), [null, "same", null]);
+  const step = s.step; assert.equal(again(1), null); assert.equal(s.step, step); assert.equal(s.hands[1].length, 5);
+  assert.deepEqual(R.view(s, "p0").rerolled, [1]);
+  s.hands[1] = [6, 6, 6, 6, 6]; assert(again(1), "once a round");
+  s.hands[0] = [5, 5, 5, 5, 5]; assert.equal(can(0), "same"); act(s, 0, {do:"bid", n:3, f:5}); assert(again(0), "not after bidding");
+  act(s, 1, {do:"liar"}); assert(again(2)); const old = s.hands.map(h => h.slice()); act(s, 0, {do:"next"});
+  s.hands[2] = old[2].slice(); assert.equal(can(2), "repeat"); assert.equal(again(2), null);
+  s.hands[1] = [1, 2, 2, 3, 4]; assert(again(1)); assert(R.act(s, "stranger", {do:"reroll", step:s.step}));
+}
 // Junk from a phone must never break the host.
 {
   const s = setup(3); act(s, 0, {do:"bid", n:2, f:3}); const before = JSON.stringify(s);

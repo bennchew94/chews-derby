@@ -31,6 +31,9 @@ body{background:
 .lbl{position:absolute; left:0; right:0; bottom:50px; color:#fff; font-weight:900; font-size:19px;} .up .lbl{visibility:hidden;}
 .cuphint{margin:0 0 12px; text-align:center; font-size:14px; color:var(--on-bg); opacity:.85;}
 
+/* only shown while the cup is up, so a covered cup gives nothing away */
+.again{display:none; margin:0 0 12px; text-align:center;} .again p{margin:0 0 6px; font-weight:800;} .up .again{display:block;}
+
 /* bidding */
 .faces{display:grid; grid-template-columns:repeat(6,1fr); gap:6px;} .face{display:flex; justify-content:center; padding:6px 0; border:3px solid transparent; border-radius:13px; background:var(--well); --d:38px;} .face.on{border-color:#d21f30; background:var(--sel);} .face:disabled{opacity:.3;}
 .step{display:flex; align-items:center; justify-content:center; gap:20px; margin:10px 0;} .step output{min-width:70px; text-align:center; font-family:var(--display); font-size:46px; line-height:1; color:#a81428;}

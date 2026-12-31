@@ -111,7 +111,8 @@
   function cup(v, me){
     return '<button class="cup" data-act="peek" data-r="' + v.round + '" aria-label="Lift or cover your dice"><span class="under">' + me.dice.map(function(f){ return die(f); }).join("") + '</span>' +
       '<svg class="shell" viewBox="0 0 340 120" preserveAspectRatio="none" aria-hidden="true"><path d="M44 8Q46 0 58 0H282Q294 0 296 8L322 100H18Z" fill="#c81d32"/><path d="M58 0H110L92 100H18L44 8Q46 0 58 0Z" fill="#e2394c"/><path d="M40 24H300L304 38H36Z" fill="#ffc233"/><rect x="6" y="98" width="328" height="20" rx="10" fill="#9c1226"/></svg>' +
-      '<span class="lbl down">Tap to lift your cup</span></button><p class="cuphint">' + (isHost ? "Everyone can see this screen, so the cup covers itself again." : "Tap the cup to cover or lift it.") + '</p>';
+      '<span class="lbl down">Tap to lift your cup</span></button><p class="cuphint">' + (isHost ? "Everyone can see this screen, so the cup covers itself again." : "Tap the cup to cover or lift it.") + '</p>' +
+      (me.reroll ? '<div class="again"><p>' + (me.reroll === "same" ? "All your dice are the same!" : "You got the same dice as last round!") + '</p>' + btn("reroll", "🎲 Reshuffle my dice", "small-btn") + '</div>' : "");
   }
   function lives(v, n){
     var all = v.quick ? Rules.QUICK : Rules.LIVES;
@@ -124,6 +125,7 @@
       var hand = show ? v.hands[i] : null, gone = show ? !hand.length : !p.left, l = last[i];
       return '<div class="seat' + (gone ? " gone" : "") + (!show && i === v.turn ? " now" : "") + (show && v.report.loser === i ? " lost" : "") + '"><div class="who"><b>' + name(i) + (me && me.i === i ? " (you)" : "") + '</b>' +
         (gone ? "<small>Out</small>" : !show && !p.online ? "<small>offline</small>" : "") +
+        (!show && !gone && v.rerolled.indexOf(i) >= 0 ? "<small>reshuffled</small>" : "") +
         (l && !gone ? '<span class="said' + (l === v.log[v.log.length - 1] ? " top" : "") + '">' + l.n + ' × ' + die(l.f) + '</span>' : "") + '</div>' +
         (gone ? "" : (show ? '<div class="dice">' + hand.map(function(f){ return die(f, Rules.hit(f, b.f, v.wild) ? "hit" : "miss"); }).join("") + '</div>' : lives(v, p.left))) + '</div>';
     }).join("") + '</div>';
@@ -188,6 +190,7 @@
       case "more": pick.n++; render(); break;
       case "less": pick.n--; render(); break;
       case "bid": act({ do:"bid", n:pick.n, f:pick.f }); break;
+      case "reroll": act({ do:"reroll" }); break;
       case "liar": act({ do:"liar" }); break;
     }
   }
