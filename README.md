@@ -23,6 +23,8 @@ Players can change their name at any time, before or during a game (`shared/rena
 
 A 6-horse race. Guests type their name and pick a horse on their phones, which show each horse's gate, running style and Form stars, and then the race itself, live. The big screen runs the race and sends it to the phones (`Live`). Style and Form are only a small hint: `BALANCE` and `LUCK` keep the winner hard to predict, so if you change the race, check the win rate of each style again. When the race ends, the screen shows who picked the winner. No phone? Add the player on the big screen. Everything lives in `derby/index.html`. Join links from when the Derby was the front page still work.
 
+Phones try the direct connection first. If the Wi-Fi blocks it, they switch after about 4 seconds to the backup in `shared/relay.js`, which passes encrypted messages through free public MQTT servers. Only the Derby uses the backup so far.
+
 ## The board games
 
 Each has a "How to play" button on every screen (the `<dialog id="help">` in its `index.html`).
