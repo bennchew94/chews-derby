@@ -106,7 +106,7 @@
     var last = v.rejects === v.maxRejects - 1;
     switch(v.phase){
       case "night": t = "Check your secret role"; sub = "Waiting for " + left + " player" + (left > 1 ? "s" : "") + "."; break;
-      case "team": t = name(v.leader) + " is choosing " + v.sizes[v.quest] + " players"; sub = last ? "Last chance: if this team is rejected, evil wins." : "Talk it over. Everyone votes on the team next."; break;
+      case "team": t = name(v.leader) + " is choosing " + v.sizes[v.quest] + " player" + (v.sizes[v.quest] > 1 ? "s" : ""); sub = last ? "Last chance: if this team is rejected, evil wins." : "Talk it over. Everyone votes on the team next."; break;
       case "vote": t = "Vote on the team: " + names(v.team); sub = (last ? "If this team is rejected, evil wins. " : "") + "Waiting for " + left + " vote" + (left > 1 ? "s" : "") + "."; break;
       case "voted": t = v.lastVote.ok ? "Team approved, " + v.lastVote.yes + " to " + v.lastVote.no : "Team rejected, " + v.lastVote.no + " to " + v.lastVote.yes;
         sub = v.lastVote.ok ? names(v.team) + " go on the quest." : v.rejects >= v.maxRejects ? "That is five in a row." : "The next player leads."; break;
@@ -156,7 +156,7 @@
           (isHost ? '<p style="text-align:center; margin:0">' + btn("next", "Start without waiting", "link-btn") + '</p>' : "");
       case "team":
         if(me.i !== v.leader) return "";
-        return '<div class="card"><p class="ask">You lead. Pick ' + size + ' players</p>' + pickList(v, v.players.map(function(p, i){ return i; }), "pick", function(i){ return v.team.indexOf(i) >= 0; }) +
+        return '<div class="card"><p class="ask">You lead. Pick ' + size + ' player' + (size > 1 ? 's' : '') + '</p>' + pickList(v, v.players.map(function(p, i){ return i; }), "pick", function(i){ return v.team.indexOf(i) >= 0; }) +
           btn("propose", v.team.length < size ? v.team.length + " of " + size + " picked" : "Call the vote", "big-btn", v.team.length === size ? "" : "disabled") + '</div>';
       case "vote":
         return '<div class="card"><p class="ask">Send ' + names(v.team) + '?</p><div class="choices" style="margin:0">' +
