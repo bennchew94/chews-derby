@@ -33,7 +33,7 @@ Each has a "How to play" button on every screen (the `<dialog id="help">` in its
 - **Chew's Avalon** is a hidden-role game. Roles, votes and quest cards stay on each player's phone.
 - **Chew's Island** is our own island trading and building game: roll for resources, trade, build roads, houses and towns, and race to 10 points. The island is different every game, and larger with 5 or 6 players.
 - **Chew's Shophouse** is our own tile drafting game: take tiles from the crates, fill your rows and lay the best shophouse floor.
-- **Chew's Liar Dice** is a bluffing game: bid on how many dice of one number are under all the cups, or call the last bidder a liar. Everyone rolls 5 dice every round, a wrong call or a caught lie costs a life, and the last player with lives wins. Your dice stay on your own phone until someone calls. The host can turn off wild ones, or play a quick game with 3 lives each.
+- **Chew's Liar Dice** is a bluffing game: bid on how many dice of one number are under all the cups, or call the last bidder a liar. Everyone rolls 5 dice every round, a wrong call or a caught lie costs a life, and the last player with lives wins. Your dice stay on your own phone until someone calls. A player whose dice are all the same, or the same as last round, may reshuffle once before bidding. The host can turn off wild ones, or play a quick game with 3 lives each.
 
 How they are built:
 
