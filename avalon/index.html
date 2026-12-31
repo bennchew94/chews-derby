@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chew's Avalon</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🛡️ Chew's <span>Avalon</span></h1>
+    <a class="switch" id="switch" href="../">🏇 Derby</a>
+    <button class="switch hidden" id="endBtn">End game</button>
+  </header>
+  <p class="net hidden" id="net" role="status"></p>
+  <main>
+    <div id="claims"></div>
+    <div id="top"></div>
+    <div id="action"></div>
+    <div id="role"></div>
+    <div id="table"></div>
+    <div id="more"></div>
+  </main>
+</div>
+<div id="toast" role="alert"></div>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="rules.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
