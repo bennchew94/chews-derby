@@ -10,7 +10,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>🛡️ Chew's <span>Avalon</span></h1>
+    <h1>Chew's <span>Avalon</span></h1>
     <button class="switch" data-help>How to play</button>
     <a class="switch" id="switch" href="../">Games</a>
     <button class="switch hidden" id="endBtn">End game</button>
@@ -28,6 +28,7 @@
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="bar"><h2 id="helpTitle">How to play Avalon</h2><button class="switch" data-help-close>Close</button></div>
   <div class="body">
+    <p>Playing for the first time? The host can turn on <b>Tutorial mode</b> before the game or during it. Everyone then sees tips for what to press, and can exit at any time.</p>
     <h3>The goal</h3>
     <p>Everyone is secretly good or evil. Good wants three quests to succeed. Evil wants three quests to fail, without being caught.</p>
     <h3>Getting started</h3>
@@ -67,6 +68,9 @@
 <script src="rules.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/help.js"></script>
+<script src="../shared/fx.js"></script>
+<script src="../shared/guide.js"></script>
+<script src="guide.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

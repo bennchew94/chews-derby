@@ -17,8 +17,11 @@
   // ---------- game source ----------
   var game = null, link = null;
   function save(){ try{ localStorage.setItem(SAVE, JSON.stringify({ at:Date.now(), s:game })); }catch(e){} }
-  function online(uid){ return uid === HOST_UID || !!link && link.online(uid); }
-  function changed(){ if(!link) return; save(); link.push(); view = Rules.view(game, HOST_UID, online); render(); }
+  function online(uid){ return uid === HOST_UID || /^bot/.test(uid) || !!link && link.online(uid); }
+  function changed(){ if(!link) return; save(); link.push(); view = Rules.view(game, HOST_UID, online); render(); bots(); }
+  // Computer players take a moment, so people can follow what happened.
+  var botTimer = 0;
+  function bots(){ clearTimeout(botTimer); botTimer = setTimeout(function(){ if(Rules.bot(game)) changed(); }, (window.__botPace || 1) * (/^(voted|quested)$/.test(game.phase) ? 6000 : 1500)); }
   function control(a){ var err = Rules.host(game, a); if(err) toast(err); changed(); }
   function act(a){
     a.step = view.step;
@@ -35,12 +38,20 @@
     $("endBtn").classList.toggle("hidden", !isHost || lobby || v.phase === "over");
     document.body.classList.toggle("night", v.phase === "night");
     put("claims", isHost ? claims() : "");
-    if(lobby){ drawLobby(v, me); return; }
+    document.body.classList.toggle("lobbying", lobby);
+    if(lobby){ drawLobby(v, me); tip({ host:isHost }); return; }
+    cue(v, me);
     put("top", '<div class="card">' + track(v) + status(v) + '</div>');
     put("action", action(v, me));
     put("role", me && v.phase !== "over" ? secret(v, me) : "");
     put("table", v.phase === "over" || !isHost && v.phase === "team" && me && me.i === v.leader ? "" : '<div class="card"><h2>Players</h2>' + people(v) + '</div>');
-    put("more", history(v) + (v.phase === "over" ? "" : '<div class="card"><h2>Roles in this game</h2><p class="hint" style="margin:0">' + deck(v.deck) + '</p></div>'));
+    put("more", history(v) + (v.phase === "over" ? "" : '<div class="card"><h2>Roles in this game</h2><p class="hint" style="margin:0">' + deck(v.deck) + '</p></div>') + guideLink(v));
+    tip({ host:isHost, card:card, seen:seenStep === v.step });
+  }
+  var cued = 0;
+  function cue(v, me){                                 // a banner whenever the game starts waiting for this player
+    var want = !me || cued === v.step ? "" : v.phase === "team" && me.i === v.leader ? "You lead" : v.phase === "vote" && me.vote === null ? "Time to vote" : v.phase === "quest" && v.team.indexOf(me.i) >= 0 && !me.played ? "You are on the quest" : v.phase === "assassin" && me.targets ? "Find Merlin" : "";
+    if(want){ cued = v.step; Fx.cue(want); }
   }
 
   function claims(){
@@ -63,8 +74,8 @@
       }
       put("top", '<div class="card lobby"><div class="qr">' + sheet + '</div><div class="side"><h3>Scan to join</h3>' +
         '<p class="hint" style="margin:0">' + v.min + ' to ' + v.max + ' players, one phone each. Your role stays secret on your phone. Keep this screen open during the game.</p>' +
-        '<div class="btns">' + btn("share", "Share link", "small-btn") + '</div></div></div>');
-      put("action", btn("start", need > 0 ? "Need " + need + " more player" + (need > 1 ? "s" : "") : "Start game", "big-btn", need > 0 ? "disabled" : ""));
+        '<div class="btns">' + btn("share", "Share link", "small-btn") + '<button class="small-btn quiet" data-help>How to play</button></div></div></div>');
+      put("action", startBtn(v) + Guide.toggle(v.guide, "Computer players fill the empty seats."));
       put("role", "");
       var room = Rules.EVIL[Math.max(v.min, n)];
       put("more", '<div class="card"><h2>Roles <span class="sub">' + (Math.max(v.min, n) - room) + ' good, ' + room + ' evil</span></h2><div class="toggles">' +
@@ -125,7 +136,7 @@
       if(i === v.leader) tag += '<span class="tag lead">Leader</span>';
       if(v.lastVote) tag += v.lastVote.votes[i] ? '<span class="tag yes">Yes</span>' : '<span class="tag no">No</span>';
       else if(p.done) tag += '<span class="tag">Done</span>';
-      return '<div class="p' + (on ? " on" : "") + (p.online ? "" : " off") + '"><span class="nm">' + esc(p.name) + (p.online ? "" : "<small>Phone offline</small>") + '</span>' + tag + '</div>';
+      return '<div class="p' + (on ? " on" : "") + (p.online ? "" : " off") + '"><span class="nm">' + esc(p.name) + (p.online ? "" : "<small>Phone offline</small>") + '</span><span class="tags">' + tag + '</span></div>';
     }).join("") + '</div>';
   }
   function pickList(v, list, act, on){
@@ -189,12 +200,20 @@
     }).join("") + '</ul></div>';
   }
 
+  function tip(ctx){ Guide.show(view.guide ? Tips(view, ctx) : null, isHost ? function(){ control({ do:"guide" }); } : null); }
+  function startBtn(v){
+    var n = v.players.length, need = v.min - n, add = v.guide && n ? Math.max(0, 5 - n) : 0;
+    return btn("start", add ? "Start with " + add + " computer player" + (add > 1 ? "s" : "") : need > 0 ? "Need " + (v.guide ? 1 : need) + " more player" + (need > 1 && !v.guide ? "s" : "") : "Start game", "big-btn", need > 0 && !add ? "disabled" : "");
+  }
+  function guideLink(v){ return isHost && !v.guide && v.phase !== "over" ? '<p style="text-align:center; margin:0">' + btn("guide", "🎓 Turn on tutorial tips", "link-btn") + '</p>' : ""; }
+
   // ---------- input ----------
   document.addEventListener("click", function(e){
     var b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
     var i = +b.dataset.i;
     switch(b.dataset.act){
       case "share": share(); break;
+      case "guide": control({ do:"guide" }); break;
       case "start": control({ do:"start" }); break;
       case "role": control({ do:"role", role:b.dataset.role }); break;
       case "remove": control({ do:"remove", i:i }); break;

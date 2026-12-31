@@ -33,7 +33,7 @@ function check(s){
   s.players.concat({uid:null}).forEach((p, i) => {
     const v = R.view(s, p.uid), j = JSON.stringify(v);
     assert(!/"uid"|"d":/.test(j)); assert.equal(typeof v.deck, "number");
-    v.players.forEach(q => assert.deepEqual(Object.keys(q).filter(k => !/^(name|online|hand|cards|rangers|road|points|feasts)$/.test(k)), []));
+    v.players.forEach(q => assert.deepEqual(Object.keys(q).filter(k => !/^(name|bot|online|hand|cards|rangers|road|points|feasts)$/.test(k)), []));
     if(p.uid) assert.deepEqual(v.me.res, s.d[i].res); else assert.equal(v.me, null);
   });
 }
@@ -166,5 +166,13 @@ for(let g = 0; g < 400; g++){
   for(const x of [null, 1, "x", {}, {do:"build"}, {do:"build", kind:"road", at:"__proto__"}, {do:"build", kind:"constructor", at:1}, {do:"offer"}, {do:"offer", give:[1], want:{}}, {do:"deal", i:"0"}, {do:"take", i:"__proto__"}, {do:"play", card:"__proto__"}, {do:"bank", give:9, get:0}, {do:"steal"}, {do:"monkey", at:1.5}, {do:"discard"}, {do:"reply"}])
     for(let i = 0; i < 3; i++){ const a = x && typeof x === "object" ? Object.assign({step:s.step, turn:s.turnNo}, x) : x; assert(R.act(s, s.players[i].uid, a)); }
   assert(R.act(s, "stranger", {do:"roll", step:s.step}));
+}
+// Tutorial mode: one person and computer players can finish a game, and the computers leave afterwards.
+for(let g = 0; g < 40; g++){
+  const s = R.create(); R.act(s, "p0", {do:"join", name:"P0"}); assert(R.host(s, {do:"start"}));
+  R.host(s, {do:"guide"}); assert.equal(R.host(s, {do:"start"}), null); assert.equal(s.players.length, 3);
+  let guard = 0; const me = () => s.players.findIndex(p => p.uid === "p0");
+  while(s.phase !== "over"){ assert(guard++ < 20000, "stuck in " + s.phase); if(!R.bot(s)) assert.equal(R.host(s, {do:"skip", step:s.step}), null); }
+  R.host(s, {do:"lobby"}); assert.deepEqual(s.players.map(p => p.uid), ["p0"]);
 }
 console.log("All rules hold. Wins by seat:", wins, "average turns per game:", Math.round(turns / 400));

@@ -22,7 +22,12 @@ var Rules = (function(){
   function shuffle(a){ a = a.slice(); for(var i=a.length-1;i>0;i--){ var j=rnd(i+1), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
   function cleanName(x){ return String(x == null ? "" : x).replace(/\s+/g," ").trim().slice(0,14); }
 
-  function create(){ return { phase:"lobby", step:1, players:[], opts:{}, claims:[] }; }
+  // Tutorial mode: computer players take the empty seats, and leave when the game ends.
+  var BOTS = ["Robo Ali", "Robo Bee", "Robo Chong", "Robo Devi"];
+  function isBot(p){ return /^bot/.test(p.uid); }
+  function fill(s){ if(s.guide && s.players.length) for(var i=0;s.players.length<MIN;i++) s.players.push({ uid:"bot" + i, name:BOTS[i] }); }
+
+  function create(){ return { phase:"lobby", step:1, guide:false, players:[], opts:{}, claims:[] }; }
 
   // opts holds only what the host changed; everything else follows the player count.
   function isOn(opts, role, n){
@@ -50,6 +55,7 @@ var Rules = (function(){
   function count(o){ return Object.keys(o).length; }
 
   function start(s){
+    fill(s);
     var n = s.players.length;
     if(n < MIN) return "You need at least " + MIN + " players.";
     s.deck = roleList(n, s.opts);
@@ -161,8 +167,35 @@ var Rules = (function(){
     return "Unknown action.";
   }
 
+  // Plays one step for a computer player. Returns false if the game is waiting for a person.
+  function bot(s){
+    var n = s.players.length, last = s.rejects === MAX_REJECTS - 1;
+    var free = s.players.map(function(p, i){ return i; }).filter(function(i){ return isBot(s.players[i]); });
+    function evil(i){ return !ROLES[s.roles[i]].good; }
+    function go1(i, a){ a.step = s.step; return act(s, s.players[i].uid, a) === null; }
+    var i, lead = free.indexOf(s.leader) >= 0;
+    if(s.phase === "night"){ i = free.filter(function(i){ return !s.seen[i]; })[0]; return i != null && go1(i, { do:"seen" }); }
+    if(s.phase === "team" && lead){
+      var bad = knows(s, s.leader).list.filter(function(k){ return k.tag === "Evil"; }).map(function(k){ return k.i; });
+      var rest = shuffle(s.players.map(function(p, i){ return i; }).filter(function(i){ return i !== s.leader; }));
+      rest.sort(function(a, b){ return bad.indexOf(a) >= 0 ? 1 : bad.indexOf(b) >= 0 ? -1 : 0; });
+      s.team = [s.leader].concat(rest).slice(0, teamSize(s));
+      return go1(s.leader, { do:"propose" });
+    }
+    if(s.phase === "vote"){
+      i = free.filter(function(i){ return !(i in s.votes); })[0]; if(i == null) return false;
+      var on = s.team.some(evil), yes = last || (evil(i) ? on || rnd(10) < 4 : s.roles[i] === "merlin" ? !on || rnd(10) < 3 : s.team.indexOf(i) >= 0 || rnd(10) < 6);
+      return go1(i, { do:"vote", yes:yes });
+    }
+    if(s.phase === "quest"){ i = free.filter(function(i){ return s.team.indexOf(i) >= 0 && !(i in s.cards); })[0]; return i != null && go1(i, { do:"card", ok:!evil(i) || rnd(10) < 3 }); }
+    if((s.phase === "voted" || s.phase === "quested") && lead) return go1(s.leader, { do:"next" });
+    if(s.phase === "assassin"){ i = free.filter(function(i){ return s.roles[i] === "assassin"; })[0]; if(i == null) return false; var t = targets(s, i); return go1(i, { do:"stab", i:t[rnd(t.length)] }); }
+    return false;
+  }
+
   // An action from the host screen's own buttons.
   function host(s, a){
+    if(a.do === "guide"){ s.guide = !s.guide; return null; }
     if(a.do === "remove"){ if(s.phase === "lobby") s.players.splice(a.i, 1); return null; }
     if(a.do === "role"){ if(s.phase === "lobby") s.opts[a.role] = !isOn(s.opts, a.role, Math.max(MIN, s.players.length)); return null; }
     if(a.do === "start") return s.phase === "lobby" ? start(s) : null;
@@ -174,7 +207,7 @@ var Rules = (function(){
       return null;
     }
     if(a.do === "lobby"){
-      var keep = { players:s.players, opts:s.opts, step:s.step + 1 };
+      var keep = { guide:s.guide, players:s.players.filter(function(p){ return !isBot(p); }), opts:s.opts, step:s.step + 1 };
       Object.keys(s).forEach(function(k){ delete s[k]; });
       Object.assign(s, create(), keep);
       return null;
@@ -208,8 +241,8 @@ var Rules = (function(){
     var n = s.players.length, me = uid == null ? -1 : seatOf(s, uid);
     var done = s.phase === "night" ? s.seen : s.phase === "vote" ? s.votes : s.phase === "quest" ? s.cards : {};
     var v = {
-      phase:s.phase, step:s.step, min:MIN, max:MAX,
-      players:s.players.map(function(p, i){ return { name:p.name, online:online ? !!online(p.uid) : true, done:i in done }; }),
+      phase:s.phase, step:s.step, guide:s.guide, min:MIN, max:MAX,
+      players:s.players.map(function(p, i){ return { name:p.name, bot:isBot(p), online:isBot(p) || (online ? !!online(p.uid) : true), done:i in done }; }),
       me:null
     };
     if(s.phase === "lobby"){
@@ -230,6 +263,6 @@ var Rules = (function(){
     return v;
   }
 
-  return { create:create, act:act, host:host, view:view, roleList:roleList, isOn:isOn, ROLES:ROLES, EVIL:EVIL, TEAM:TEAM, MIN:MIN, MAX:MAX };
+  return { create:create, act:act, host:host, view:view, bot:bot, roleList:roleList, isOn:isOn, ROLES:ROLES, EVIL:EVIL, TEAM:TEAM, MIN:MIN, MAX:MAX };
 })();
 if(typeof module !== "undefined") module.exports = Rules;

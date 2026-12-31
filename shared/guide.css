@@ -1,0 +1,13 @@
+/* Tutorial mode, used by every game. Needs --text --panel --line --muted --radius. */
+#guide{position:sticky; top:calc(6px + env(safe-area-inset-top)); z-index:12; margin-bottom:12px;}
+.g-card{padding:11px 14px 12px; border-radius:16px; background:#fff; color:#1c2333; border:3px solid #ffb703; box-shadow:0 8px 24px rgba(0,0,0,.35);}
+.g-top{display:flex; align-items:flex-start; gap:10px;} .g-top b{flex:1; font-size:17px; line-height:1.3;}
+.g-card p{margin:4px 0 0; font-size:15px; line-height:1.4;} .g-card p b{color:#a33a00;}
+.g-exit{flex:none; border:none; border-radius:999px; padding:7px 11px; background:#e8eaf0; color:#1c2333; font-weight:800; font-size:13px;}
+.g-show{border:none; border-radius:999px; padding:9px 14px; background:#ffb703; color:#1c2333; font-weight:800; font-size:14px; box-shadow:0 3px 10px rgba(0,0,0,.25);}
+.g-toggle{display:flex; align-items:center; gap:14px; width:100%; margin-bottom:12px; padding:13px 14px; text-align:left; border:2px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--text);}
+.g-toggle b{display:block; font-size:17px;} .g-toggle small{display:block; margin-top:2px; font-size:14px; line-height:1.35; color:var(--muted);} .g-toggle.on{border-color:#ffb703;}
+.g-sw{flex:none; width:48px; height:28px; border-radius:14px; background:rgba(120,120,120,.55); position:relative;} .g-sw::after{content:""; position:absolute; left:3px; top:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:left .15s;} .on > .g-sw{background:#e08600;} .on > .g-sw::after{left:23px;}
+.point:not(g){outline:4px solid #ffb703 !important; outline-offset:3px; border-radius:12px; animation:point 1s ease-in-out infinite alternate;}
+@keyframes point{from{outline-offset:2px;} to{outline-offset:6px;}}
+@media (min-width:900px){ .host .g-card p{font-size:18px;} .host .g-top b{font-size:21px;} }

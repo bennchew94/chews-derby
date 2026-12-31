@@ -3,7 +3,7 @@
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var isHost = !Net.isJoin, SAVE = "chewsIsland.game", HOST_UID = "host";
-  var RES = Rules.RES, view = null, qr = "", lastTurn = -1, lastStep = 0;
+  var RES = Rules.RES, view = null, qr = "", lastTurn = -1, lastStep = 0, cueSetup = -1, lastRoll = "", rolledAt = 0;
   var mode = "", pick = null, give = none(), want = none();        // what this player is part-way through choosing
   document.body.classList.toggle("host", isHost);
 
@@ -23,9 +23,12 @@
   // ---------- game source ----------
   var game = null, link = null;
   function save(){ try{ localStorage.setItem(SAVE, JSON.stringify({ at:Date.now(), s:game })); }catch(e){} }
-  function online(uid){ return uid === HOST_UID || !!link && link.online(uid); }
+  function online(uid){ return uid === HOST_UID || /^bot/.test(uid) || !!link && link.online(uid); }
   // Views go through JSON so the host's own screen can never change the game by accident.
-  function changed(){ if(!link) return; save(); link.push(); view = JSON.parse(JSON.stringify(Rules.view(game, HOST_UID, online))); render(); }
+  function changed(){ if(!link) return; save(); link.push(); view = JSON.parse(JSON.stringify(Rules.view(game, HOST_UID, online))); render(); bots(); }
+  // Computer players take a moment, so people can follow what happened.
+  var botTimer = 0;
+  function bots(){ clearTimeout(botTimer); botTimer = setTimeout(function(){ if(Rules.bot(game)) changed(); }, (window.__botPace || 1) * (1600)); }
   function control(a){ var err = Rules.host(game, a); if(err) toast(err); changed(); }
   function act(a){
     a.step = view.step; a.turn = view.turnNo;
@@ -38,10 +41,12 @@
     if(!view) return;
     var v = view, me = v.me, lobby = v.phase === "lobby", mine = !lobby && me && me.i === v.turn && v.phase !== "over";
     if(v.turnNo !== lastTurn){
-      lastTurn = v.turnNo; reset();
-      if(mine && navigator.vibrate) try{ navigator.vibrate(120); }catch(e){}
+      lastTurn = v.turnNo; reset(); cueSetup = v.turn;
+      if(mine) Fx.cue("Your turn");
     } else if(v.step !== lastStep && (mine || v.phase !== "main")) reset();
+    if(v.phase === "setup" && cueSetup !== v.turn){ cueSetup = v.turn; if(mine) Fx.cue("Your turn"); }
     lastStep = v.step;
+    var rolled = v.dice ? v.turnNo + ":" + v.dice : ""; if(rolled !== lastRoll){ lastRoll = rolled; rolledAt = Date.now(); }
     if(mine){
       if(v.phase === "setup") mode = v.kind;
       else if(v.phase === "roads") mode = "road";
@@ -49,16 +54,17 @@
     }
     $("switch").classList.toggle("hidden", !isHost || !lobby);
     $("endBtn").classList.toggle("hidden", !isHost || lobby || v.phase === "over");
-    document.body.classList.toggle("play", !lobby);
+    document.body.classList.toggle("play", !lobby); document.body.classList.toggle("lobbying", lobby);
     put("claims", isHost ? claims() : "");
-    if(lobby){ put("board", ""); put("hand", ""); drawLobby(v, me); return; }
+    if(lobby){ put("board", ""); put("hand", ""); drawLobby(v, me); tip({ host:isHost }); return; }
     put("board", Board.draw(v, mine ? spots(v, me) : null));
     put("top", status(v, me, mine));
     put("hand", me && v.phase !== "over" ? hand(v, me) : "");
     put("action", me ? (v.phase === "over" ? "" : action(v, me, mine)) : visitor(v));
     put("table", players(v));
     put("more", '<div class="card"><h2>What happened</h2><ul class="log">' + v.log.map(function(l){ return '<li>' + esc(l.t) + '</li>'; }).join("") + '</ul></div>' +
-      (isHost && v.phase !== "over" ? '<p style="text-align:center; margin:0">' + btn("skip", v.phase === "discard" ? "Someone away? Discard for them" : name(v.turn) + " away? Play this step for them", "link-btn") + '</p>' : ""));
+      (isHost && v.phase !== "over" ? '<p style="text-align:center; margin:0">' + btn("skip", v.phase === "discard" ? "Someone away? Discard for them" : name(v.turn) + " away? Play this step for them", "link-btn") + '</p>' : "") + guideLink(v));
+    tip({ host:isHost, mine:mine, mode:mode, pick:pick });
   }
   function spots(v, me){
     if(mode === "monkey") return { kind:mode, pick:pick, at:v.board.hexes.map(function(h, i){ return i; }).filter(function(i){ return i !== v.board.monkey; }) };
@@ -83,7 +89,7 @@
       put("top", '<div class="card lobby"><div class="qr">' + qr + '</div><div class="side"><h3>Scan to join</h3>' +
         '<p class="hint" style="margin:0">' + v.min + ' to ' + v.max + ' players, one phone each. Roll dice, collect resources, trade and build. Keep this screen open during the game.</p>' +
         '<div class="btns">' + btn("share", "Share link", "small-btn") + '<button class="small-btn quiet" data-help>How to play</button></div></div></div>');
-      put("action", btn("start", need > 0 ? "Need " + plural(need, "more player") : "Start game", "big-btn", need > 0 ? "disabled" : ""));
+      put("action", startBtn(v) + Guide.toggle(v.guide, "Computer players fill the empty seats."));
       put("more", '<div class="card"><h2>Points to win</h2><div class="toggles">' + Rules.GOALS.map(function(g, k){
         return '<button class="tog' + (g === v.goal ? " on" : "") + '" data-act="goal" data-i="' + g + '" aria-pressed="' + (g === v.goal) + '">' + g + " " + ["Short", "Normal", "Long"][k] + '</button>'; }).join("") + '</div></div>');
     } else {
@@ -117,7 +123,7 @@
       case "over": t = "🎉 " + name(v.winner) + " wins"; sub = v.players[v.winner].points + " points."; break;
     }
     return '<div class="card"><div class="turn' + (mine ? " mine" : "") + '">' + (v.phase === "over" ? "" : dot(v.turn)) + '<div style="flex:1; min-width:0"><div class="status">' + t + '</div>' + (sub ? '<p class="hint">' + sub + '</p>' : "") + '</div>' +
-      (v.dice ? '<span class="dice">' + die(v.dice[0]) + die(v.dice[1]) + '</span>' : "") + '</div></div>' + (v.phase === "over" && isHost ? btn("lobby", "Play again", "big-btn", 'style="margin-bottom:12px"') : "");
+      (v.dice ? '<span class="dice' + (Date.now() - rolledAt < 600 ? " roll" : "") + '">' + die(v.dice[0]) + die(v.dice[1]) + '</span>' : "") + '</div></div>' + (v.phase === "over" && isHost ? btn("lobby", "Play again", "big-btn", 'style="margin-bottom:12px"') : "");
   }
   function hand(v, me){
     return '<div class="card"><h2>You have <span class="sub">' + me.points + ' of ' + v.goal + ' points</span></h2><div class="res">' + me.res.map(function(n, r){
@@ -218,6 +224,13 @@
     }).join("") + '</div>';
   }
 
+  function tip(ctx){ Guide.show(view.guide ? Tips(view, ctx) : null, isHost ? function(){ control({ do:"guide" }); } : null); }
+  function startBtn(v){
+    var n = v.players.length, need = v.min - n, add = v.guide && n ? Math.max(0, 3 - n) : 0;
+    return btn("start", add ? "Start with " + add + " computer player" + (add > 1 ? "s" : "") : need > 0 ? "Need " + (v.guide ? 1 : need) + " more player" + (need > 1 && !v.guide ? "s" : "") : "Start game", "big-btn", need > 0 && !add ? "disabled" : "");
+  }
+  function guideLink(v){ return isHost && !v.guide && v.phase !== "over" ? '<p style="text-align:center; margin:0">' + btn("guide", "🎓 Turn on tutorial tips", "link-btn") + '</p>' : ""; }
+
   // ---------- input ----------
   var armed = {};
   function twice(b, msg, run){                         // needs a second tap, for things that can't be undone
@@ -229,6 +242,7 @@
     var i = +b.dataset.i, d = b.dataset, a = d.w === "give" ? give : want;
     switch(d.act){
       case "share": share(); break;
+      case "guide": control({ do:"guide" }); break;
       case "start": control({ do:"start" }); break;
       case "goal": control({ do:"goal", n:i }); break;
       case "remove": control({ do:"remove", i:i }); break;

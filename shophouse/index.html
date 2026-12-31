@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-game="chewsShophouse">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chew's Shophouse</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Chew's <span>Shophouse</span></h1>
+    <button class="switch" data-help>How to play</button>
+    <a class="switch" id="switch" href="../">Games</a>
+    <button class="switch hidden" id="endBtn">End game</button>
+  </header>
+  <p class="net hidden" id="net" role="status"></p>
+  <main>
+    <div id="claims"></div>
+    <div id="top"></div>
+    <div id="crates"></div>
+    <div id="mine"></div>
+    <div id="action"></div>
+    <div id="table"></div>
+    <div id="more"></div>
+  </main>
+</div>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><h2 id="helpTitle">How to play Shophouse</h2><button class="switch" data-help-close>Close</button></div>
+  <div class="body">
+    <p>Playing for the first time? The host can turn on <b>Tutorial mode</b> before the game or during it. Everyone then sees tips for what to press, and can exit at any time.</p>
+    <h3>The goal</h3>
+    <p>You are laying the tiled floor of an old shophouse. Lay tiles next to each other to score. The game ends after the round where someone finishes a full row of their floor, and the highest score wins.</p>
+    <h3>Your turn: take tiles</h3>
+    <ol>
+      <li><b>Pick one pattern from one crate.</b> You get every tile of that pattern in it. The rest of the crate goes to the table.</li>
+      <li><b>Or pick one pattern from the table.</b> You get all of them. The first player to do this each round also takes the lucky cat 🐱.</li>
+      <li><b>Put them in one of your rows,</b> on the left side of your board. The rows hold 1, 2, 3, 4 and 5 tiles.</li>
+    </ol>
+    <p>A row can only hold one pattern at a time, and not a pattern that is already on the floor beside it. Tiles that don't fit are broken.</p>
+    <p>Play goes round until all the tiles are taken.</p>
+    <h3>End of the round: lay the floor</h3>
+    <p>Each full row lays one tile on the floor beside it, and the row empties. Rows that aren't full stay for the next round.</p>
+    <ul>
+      <li>A tile with no neighbours scores 1.</li>
+      <li>A tile that joins others scores the length of the line it makes, across and down. If it joins both ways, you score both lines.</li>
+    </ul>
+    <p>Broken tiles then cost you points: 1, 1, 2, 2, 3, 3 for the first six. Your score never goes below zero.</p>
+    <h3>The lucky cat</h3>
+    <p>Whoever has the cat goes first in the next round, but it takes up a broken tile space, so it costs a little.</p>
+    <h3>Bonus points at the end</h3>
+    <table>
+      <tr><td>Full row</td><td>3 points each</td></tr>
+      <tr><td>Full column</td><td>6 points each</td></tr>
+      <tr><td>All 5 of a pattern</td><td>10 points each</td></tr>
+    </table>
+    <h3>Tips for the first game</h3>
+    <ul>
+      <li>Short rows are easy to fill. Long rows take planning.</li>
+      <li>Try to lay tiles that touch each other. Lone tiles score very little.</li>
+      <li>Look at what is piling up on the table. The last player may be forced to take it all.</li>
+    </ul>
+  </div>
+</dialog>
+<div id="toast" role="alert"></div>
+<script src="../shared/vendor/peerjs.min.js"></script>
+<script src="../shared/vendor/qrcode.js"></script>
+<script src="rules.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/help.js"></script>
+<script src="../shared/fx.js"></script>
+<script src="../shared/guide.js"></script>
+<script src="guide.js"></script>
+<script src="tiles.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

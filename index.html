@@ -7,29 +7,39 @@
 <script>/* The Derby used to live here, so send its old join links and QR codes to its new page. */
 if(/^#join/.test(location.hash)) location.replace("derby/" + location.hash);</script>
 <style>
-  :root{ --accent:#ffd166; --muted:#c9d5ee; }
+  @font-face{ font-family:"Alfa Slab One"; src:url(shared/fonts/alfa-slab-one.woff2) format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Cinzel"; src:url(shared/fonts/cinzel.woff2) format("woff2"); font-weight:400 900; font-display:swap; }
+  @font-face{ font-family:"Lilita One"; src:url(shared/fonts/lilita-one.woff2) format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Yeseva One"; src:url(shared/fonts/yeseva-one.woff2) format("woff2"); font-display:swap; }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html{background:#101526;} body{margin:0; min-height:100vh; min-height:100dvh; color:#fff; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    background:radial-gradient(120% 80% at 50% 0%, #37477a 0%, #1e294d 40%, #101526 100%) fixed;}
-  main{max-width:1040px; min-height:100vh; min-height:100dvh; margin:0 auto; display:flex; flex-direction:column; justify-content:center;
-    padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));}
-  h1{margin:0 0 20px; font-size:clamp(28px,5vw,46px); text-align:center;}
-  .games{display:grid; gap:14px;}
-  .game{display:flex; align-items:center; gap:16px; padding:18px; border-radius:20px; color:#fff; text-decoration:none; border:2px solid rgba(255,255,255,.18);}
-  .game:active{transform:scale(.98);} .game:hover{border-color:var(--accent);} .game:focus-visible{outline:3px solid #fff; outline-offset:3px;}
-  .derby{background:linear-gradient(150deg,#2b8a4f,#14532d);} .avalon{background:linear-gradient(150deg,#3f66b8,#1b2f5c);} .island{background:linear-gradient(150deg,#1f9aa1,#0f4f5c);}
-  .pic{font-size:52px; line-height:1;} .txt{flex:1;}
-  .game b{display:block; font-size:23px;} .game span{display:block; margin-top:4px; font-size:16px; line-height:1.4;} .game small{display:block; margin-top:8px; font-size:15px; font-weight:800; color:var(--accent);}
-  @media (min-width:760px){ .games{grid-template-columns:repeat(3,1fr);} .game{flex-direction:column; justify-content:center; text-align:center; padding:32px 20px;} .txt{flex:none;} .pic{font-size:88px;} .game b{font-size:26px;} }
+  html{background:#23304f;} body{margin:0; min-height:100vh; min-height:100dvh; color:#fff; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(110% 70% at 50% 0%, #46598f 0%, #2d3b66 45%, #1c2644 100%);}
+  main{max-width:1320px; min-height:100vh; min-height:100dvh; margin:0 auto; display:flex; flex-direction:column; justify-content:center;
+    padding:calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));}
+  h1{margin:0 0 14px; font-size:clamp(26px,4vw,46px); letter-spacing:-.3px;}
+  .games{display:grid; gap:12px;}
+  .game{--ink:#2a1c10; --paper:#fdf6e3; --tag:#a81c2b; display:grid; grid-template-columns:42% 1fr; overflow:hidden; border-radius:18px; color:var(--ink); background:var(--paper); text-decoration:none; box-shadow:0 5px 0 rgba(0,0,0,.28); transition:transform .15s, box-shadow .15s;}
+  .game:active{transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.28);} .game:focus-visible{outline:4px solid #ffd166; outline-offset:3px;}
+  .game img{display:block; width:100%; height:100%; min-height:132px; object-fit:cover;}
+  .txt{padding:12px 14px; align-self:center;}
+  .game b{display:block; font-weight:400; font-size:22px; line-height:1.12;} .game span{display:block; margin-top:5px; font-size:15px; line-height:1.35;} .game small{display:block; margin-top:7px; font-size:14px; font-weight:800; color:var(--tag);}
+  .derby b{font-family:"Alfa Slab One",Georgia,serif;}
+  .avalon{--paper:#ecdcb4; --ink:#2c1d14; --tag:#8c1c2b;} .avalon b{font-family:"Cinzel",Georgia,serif; font-weight:700;}
+  .island{--paper:#fff6df; --ink:#16323b; --tag:#0c6f80;} .island b{font-family:"Lilita One","Arial Rounded MT Bold",sans-serif; font-size:24px;}
+  .shophouse{--paper:#e2f4ea; --ink:#1d2a2a; --tag:#b02a52;} .shophouse b{font-family:"Yeseva One",Georgia,serif;}
+  @media (hover:hover){ .game:hover{transform:translateY(-5px); box-shadow:0 12px 22px rgba(0,0,0,.35);} }
+  @media (min-width:760px){ main{padding-left:28px; padding-right:28px;} h1{margin-bottom:24px;} .games{grid-template-columns:repeat(2,1fr); gap:20px;} }
+  @media (min-width:1080px){ .games{grid-template-columns:repeat(4,1fr);} .game{grid-template-columns:none; grid-template-rows:auto 1fr;} .game img{height:auto; aspect-ratio:1/1;} .txt{padding:18px 18px 22px; align-self:start;} .game b{font-size:26px;} .island b{font-size:29px;} .game span{font-size:17px;} .game small{font-size:16px;} }
 </style>
 </head>
 <body>
 <main>
   <h1>Select a game</h1>
   <div class="games">
-    <a class="game derby" href="derby/"><div class="pic" aria-hidden="true">🏇</div><div class="txt"><b>Chew's Derby</b><span>Pick a horse and watch the race.</span><small>Up to 20 players</small></div></a>
-    <a class="game avalon" href="avalon/"><div class="pic" aria-hidden="true">🛡️</div><div class="txt"><b>Chew's Avalon</b><span>Secret roles. Find out who is evil.</span><small>5 to 10 players</small></div></a>
-    <a class="game island" href="island/"><div class="pic" aria-hidden="true">🏝️</div><div class="txt"><b>Chew's Island</b><span>Roll, trade and build the island.</span><small>2 to 6 players</small></div></a>
+    <a class="game derby" href="derby/"><img src="shared/covers/derby.webp" alt="" width="400" height="300"><div class="txt"><b>Chew's Derby</b><span>Pick a horse and watch the race.</span><small>Up to 20 players</small></div></a>
+    <a class="game avalon" href="avalon/"><img src="shared/covers/avalon.svg" alt="" width="400" height="300"><div class="txt"><b>Chew's Avalon</b><span>Secret roles. Find out who is evil.</span><small>5 to 10 players</small></div></a>
+    <a class="game island" href="island/"><img src="shared/covers/island.svg" alt="" width="400" height="300"><div class="txt"><b>Chew's Island</b><span>Roll, trade and build the island.</span><small>2 to 6 players</small></div></a>
+    <a class="game shophouse" href="shophouse/"><img src="shared/covers/shophouse.svg" alt="" width="400" height="300"><div class="txt"><b>Chew's Shophouse</b><span>Collect tiles and lay the best floor.</span><small>2 to 6 players</small></div></a>
   </div>
 </main>
 </body>
